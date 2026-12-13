@@ -1,0 +1,2811 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>Kiến trúc Máy tính - Chương 6 (50 Câu Trắc nghiệm 120Hz)</title>
+  <style>
+    /* =========================================================================
+       1. BIẾN THIẾT KẾ & NỀN TẢNG HIỆU NĂNG CAO 120HZ (ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================= */
+    :root {
+      --chess-green: #81b64c;
+      --chess-green-dark: #5d8a32;
+      --chess-green-tint: #a3d165;
+      --chess-red: #ca3431;
+      --chess-red-dark: #992220;
+      --chess-red-tint: #ff8a87;
+      --glass-bg: rgba(22, 24, 22, 0.72);
+      --glass-header-bg: rgba(18, 20, 18, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #161616;
+      color: #ffffff;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeSpeed;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: #161616;
+      color: #ffffff;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       2. LỚP HÌNH NỀN TĨNH GPU-PROMOTED & KHUNG KÍNH MỜ TÁCH LỚP
+       ========================================================================= */
+    #app-bg-fallback,
+    #app-bg,
+    #app-bg-overlay {
+      position: fixed;
+      inset: 0;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      pointer-events: none;
+    }
+
+    #app-bg-fallback {
+      z-index: 0;
+      background: linear-gradient(180deg, #989894 0%, #7d7e7a 35%, #3c352f 75%, #1d1a17 100%);
+      contain: strict;
+    }
+
+    #app-bg-fallback svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #app-bg {
+      z-index: 1;
+      background-position: center center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #app-bg.has-custom-bg {
+      opacity: 1;
+    }
+
+    #app-bg-overlay {
+      z-index: 2;
+      background: radial-gradient(circle at top center, rgba(16, 17, 16, 0.22) 0%, rgba(12, 13, 12, 0.56) 100%);
+    }
+
+    /* Các khung thẻ lớn đứng yên ổn định, tách layer GPU riêng cho backdrop-filter */
+    .chess-glass {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      contain: layout style;
+    }
+
+    /* =========================================================================
+       3. KEYFRAMES GPU-ONLY (CHỈ DÙNG TRANSFORM TRANSLATE3D & OPACITY -> 120HZ)
+       ========================================================================= */
+    @keyframes floatOption120 {
+      0%, 100% {
+        transform: translate3d(0, 0px, 0);
+      }
+      50% {
+        transform: translate3d(0, -3.5px, 0);
+      }
+    }
+
+    @keyframes floatSelected120 {
+      0%, 100% {
+        transform: translate3d(0, -2px, 0) scale3d(1.008, 1.008, 1);
+      }
+      50% {
+        transform: translate3d(0, -6px, 0) scale3d(1.012, 1.012, 1);
+      }
+    }
+
+    @keyframes floatStar120 {
+      0%, 100% {
+        transform: translate3d(0, 0px, 0) rotate(0deg);
+      }
+      50% {
+        transform: translate3d(0, -2.5px, 0) rotate(8deg);
+      }
+    }
+
+    @keyframes floatFlame120 {
+      0%, 100% {
+        transform: translate3d(0, 0px, 0) scale3d(1, 1, 1);
+      }
+      50% {
+        transform: translate3d(0, -2.5px, 0) scale3d(1.12, 1.12, 1);
+      }
+    }
+
+    @keyframes optionEnter120 {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes pulseCorrect120 {
+      0% {
+        transform: translate3d(0, -2px, 0) scale3d(1, 1, 1);
+      }
+      45% {
+        transform: translate3d(0, -5px, 0) scale3d(1.02, 1.02, 1);
+      }
+      100% {
+        transform: translate3d(0, -2px, 0) scale3d(1.008, 1.008, 1);
+      }
+    }
+
+    @keyframes shakeWrong120 {
+      0%, 100% {
+        transform: translate3d(0, -2px, 0);
+      }
+      20% {
+        transform: translate3d(-7px, -2px, 0);
+      }
+      40% {
+        transform: translate3d(7px, -2px, 0);
+      }
+      60% {
+        transform: translate3d(-4px, -2px, 0);
+      }
+      80% {
+        transform: translate3d(4px, -2px, 0);
+      }
+    }
+
+    @keyframes fadeSlideUp120 {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes slideOutLeft120 {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(-24px, 0, 0);
+      }
+    }
+
+    @keyframes slideOutRight120 {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(24px, 0, 0);
+      }
+    }
+
+    @keyframes slideInRight120 {
+      0% {
+        opacity: 0;
+        transform: translate3d(24px, 0, 0);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes slideInLeft120 {
+      0% {
+        opacity: 0;
+        transform: translate3d(-24px, 0, 0);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    /* Tự động dừng animation trên GPU khi tab ẩn để tiết kiệm pin và giữ mát máy */
+    body.animations-paused * {
+      animation-play-state: paused !important;
+    }
+
+    /* =========================================================================
+       4. HEADER & THƯƠNG HIỆU (PHONG CÁCH CHESS.COM GLASS)
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chess-header-glass {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--glass-header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      transform: translate3d(0, 0, 0);
+    }
+
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--chess-green) 0%, var(--chess-green-dark) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 4px 12px rgba(93, 138, 50, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .brand-badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(129, 182, 76, 0.28);
+      border: 1px solid rgba(129, 182, 76, 0.65);
+      color: #c5f095;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .brand-subtitle {
+      margin: 1px 0 0;
+      font-size: 11.5px;
+      color: #d1d5db;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hdr-btn {
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hdr-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .hdr-btn.is-active {
+      background: rgba(129, 182, 76, 0.35);
+      border-color: var(--chess-green-tint);
+      color: #d9f99d;
+    }
+
+    .hdr-pill {
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-pill {
+      color: #a3d165;
+    }
+
+    /* FLOAT CHO NGÔI SAO XANH LÁ & NGỌN LỬA STREAK */
+    .score-star-float {
+      width: 16px;
+      height: 16px;
+      color: var(--chess-green);
+      filter: drop-shadow(0 0 5px rgba(129, 182, 76, 0.6));
+      animation: floatStar120 2.4s ease-in-out infinite;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    .streak-flame {
+      width: 18px;
+      height: 18px;
+      color: #ff7b1c;
+      filter: drop-shadow(0 0 6px rgba(255, 136, 0, 0.7));
+      animation: floatFlame120 2.1s ease-in-out infinite;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    .main-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 14px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* =========================================================================
+       5. BẢNG CHỌN NHANH & LỌC CHUYÊN ĐỀ
+       ========================================================================= */
+    .nav-panel {
+      border-radius: 14px;
+      padding: 12px 13px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chapter-filter-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f3f4f6;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chapter-filter-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .chapter-filter-btn.filter-tab-active {
+      background-color: var(--chess-green);
+      border-color: var(--chess-green-tint);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(129, 182, 76, 0.35);
+    }
+
+    .summary-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .answered-summary-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e5e7eb;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .open-summary-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(129, 182, 76, 0.32);
+      border: 1px solid rgba(129, 182, 76, 0.65);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #c5f095;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .open-summary-btn:hover {
+      background: rgba(129, 182, 76, 0.52);
+    }
+
+    /* LƯỚI 50 Ô SỐ CÂU HỎI - TỐI ƯU 120HZ */
+    .question-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 6px;
+      max-height: 128px;
+      overflow-y: auto;
+      padding: 4px 2px;
+      overscroll-behavior: contain;
+      contain: layout style;
+    }
+
+    .nav-pill {
+      height: 31px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(18, 20, 18, 0.62);
+      color: #f3f4f6;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .nav-pill:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .nav-pill.is-correct {
+      background: rgba(129, 182, 76, 0.88);
+      border-color: var(--chess-green-tint);
+      color: #ffffff;
+    }
+
+    .nav-pill.is-wrong {
+      background: rgba(202, 52, 49, 0.88);
+      border-color: var(--chess-red-tint);
+      color: #ffffff;
+    }
+
+    .nav-pill.is-great-move {
+      background: rgba(92, 139, 176, 0.92);
+      border-color: #a6cbe8;
+      color: #ffffff;
+    }
+
+    .nav-pill.is-brilliant-move {
+      background: rgba(27, 172, 166, 0.94);
+      border-color: #7ee8e3;
+      color: #ffffff;
+    }
+
+    .nav-pill.is-current {
+      box-shadow: 0 0 0 2px #ffffff, 0 4px 10px rgba(0, 0, 0, 0.5);
+      z-index: 2;
+    }
+
+    /* =========================================================================
+       6. KHU VỰC CÂU HỎI & CÁC NÚT ĐIỀU HƯỚNG CHESS.COM
+       ========================================================================= */
+    .quiz-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+    }
+
+    .anim-slide-out-left { animation: slideOutLeft120 0.16s var(--ease-out-expo) forwards; }
+    .anim-slide-out-right { animation: slideOutRight120 0.16s var(--ease-out-expo) forwards; }
+    .anim-slide-in-right { animation: slideInRight120 0.22s var(--ease-out-expo) forwards; }
+    .anim-slide-in-left { animation: slideInLeft120 0.22s var(--ease-out-expo) forwards; }
+
+    .top-nav-bar {
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chess-btn-primary,
+    .chess-btn-secondary {
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .chess-btn-primary {
+      flex: 1;
+      background: linear-gradient(180deg, #8ec655 0%, var(--chess-green) 100%);
+      border: 1px solid var(--chess-green-tint);
+      border-bottom: 3px solid var(--chess-green-dark);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(93, 138, 50, 0.4);
+    }
+
+    .chess-btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .chess-btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .chess-btn-secondary {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-bottom: 3px solid rgba(0, 0, 0, 0.45);
+      color: #f3f4f6;
+    }
+
+    .chess-btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.19);
+    }
+
+    .chess-btn-secondary:disabled,
+    .chess-btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* THẺ CÂU HỎI CHÍNH */
+    .question-card {
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+
+    .question-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .badges-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .q-number-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 8px;
+      background: rgba(129, 182, 76, 0.28);
+      border: 1px solid rgba(129, 182, 76, 0.7);
+      color: #c5f095;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .q-chapter-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e5e7eb;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .hint-toggle-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.35);
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .hint-toggle-btn:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    .question-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.48;
+      color: #ffffff;
+      white-space: pre-line;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
+    }
+
+    .hint-box {
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: rgba(245, 158, 11, 0.24);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+      font-size: 13.5px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.5;
+      animation: fadeSlideUp120 0.2s var(--ease-out-expo);
+    }
+
+    /* =========================================================================
+       7. 4 THẺ ĐÁP ÁN & HUY HIỆU LỰA CHỌN (FLOAT 120HZ GPU-ACCELERATED)
+       ========================================================================= */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      contain: layout style;
+    }
+
+    .chess-option {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 13px;
+      background: rgba(28, 30, 28, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-bottom: 3px solid rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      position: relative;
+      will-change: transform;
+      backface-visibility: hidden;
+      animation: floatOption120 3.2s ease-in-out infinite;
+      transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .chess-option.option-enter {
+      animation: optionEnter120 0.24s var(--ease-out-expo) both,
+                 floatOption120 3.2s ease-in-out infinite;
+    }
+
+    .chess-option:hover:not(:disabled) {
+      background: rgba(45, 49, 45, 0.92);
+      border-color: rgba(255, 255, 255, 0.38);
+    }
+
+    .chess-option:disabled {
+      cursor: default;
+    }
+
+    .option-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .option-label {
+      flex: 1;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.42;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .option-status-icon {
+      font-size: 16px;
+      font-weight: 900;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .chess-option.is-dimmed {
+      opacity: 0.56;
+    }
+
+    .chess-option.selected-floating {
+      opacity: 1 !important;
+      z-index: 4;
+      animation: floatSelected120 2.5s ease-in-out infinite !important;
+    }
+
+    .chess-option.correct {
+      opacity: 1 !important;
+      background: rgba(129, 182, 76, 0.94) !important;
+      border-color: var(--chess-green-tint) !important;
+      border-bottom: 3px solid var(--chess-green-dark) !important;
+      box-shadow: 0 8px 22px rgba(93, 138, 50, 0.45);
+    }
+
+    .chess-option.correct .option-badge {
+      background-color: #ffffff;
+      color: var(--chess-green-dark);
+    }
+
+    .chess-option.correct.selected-floating {
+      animation: pulseCorrect120 0.34s var(--ease-out-expo),
+                 floatSelected120 2.5s ease-in-out 0.34s infinite !important;
+    }
+
+    .chess-option.wrong {
+      opacity: 1 !important;
+      background: rgba(202, 52, 49, 0.94) !important;
+      border-color: var(--chess-red-tint) !important;
+      border-bottom: 3px solid var(--chess-red-dark) !important;
+      box-shadow: 0 8px 22px rgba(153, 34, 32, 0.45);
+    }
+
+    .chess-option.wrong .option-badge {
+      background-color: #ffffff;
+      color: var(--chess-red-dark);
+    }
+
+    .chess-option.wrong.selected-floating {
+      animation: shakeWrong120 0.36s var(--ease-out-expo),
+                 floatSelected120 2.5s ease-in-out 0.36s infinite !important;
+    }
+
+    /* =========================================================================
+       BỔ SUNG: PHONG CÁCH GREAT MOVE (STREAK CHIA HẾT CHO 5) & ICON CHESS.COM
+       ========================================================================= */
+    .chess-option.great-move {
+      opacity: 1 !important;
+      background: rgba(92, 139, 176, 0.95) !important;
+      border-color: #a6cbe8 !important;
+      border-bottom: 3px solid #436b8c !important;
+      box-shadow: 0 8px 22px rgba(67, 107, 140, 0.5);
+    }
+
+    .chess-option.great-move .option-badge {
+      background-color: #ffffff;
+      color: #436b8c;
+    }
+
+    .chess-option.great-move.selected-floating {
+      animation: pulseCorrect120 0.36s var(--ease-out-expo),
+                 floatSelected120 2.5s ease-in-out 0.36s infinite !important;
+    }
+
+    .explanation-box.is-great-move {
+      border-left-color: #5c8bb0;
+    }
+
+    .exp-icon.is-great-move {
+      background-color: #5c8bb0;
+    }
+
+    .exp-title.is-great-move {
+      color: #a6cbe8;
+    }
+
+    /* BỔ SUNG: PHONG CÁCH BRILLIANT MOVE (STREAK CHIA HẾT CHO 10) */
+    .chess-option.brilliant-move {
+      opacity: 1 !important;
+      background: rgba(27, 172, 166, 0.95) !important;
+      border-color: #7ee8e3 !important;
+      border-bottom: 3px solid #127874 !important;
+      box-shadow: 0 8px 22px rgba(27, 172, 166, 0.52);
+    }
+
+    .chess-option.brilliant-move .option-badge {
+      background-color: #ffffff;
+      color: #127874;
+    }
+
+    .chess-option.brilliant-move.selected-floating {
+      animation: pulseCorrect120 0.38s var(--ease-out-expo),
+                 floatSelected120 2.5s ease-in-out 0.38s infinite !important;
+    }
+
+    .explanation-box.is-brilliant-move {
+      border-left-color: #1baca6;
+    }
+
+    .exp-icon.is-brilliant-move {
+      background-color: #1baca6;
+    }
+
+    .exp-title.is-brilliant-move {
+      color: #7ee8e3;
+    }
+
+    .move-icon-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-left: auto;
+      background: #ffffff;
+      padding: 2px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      animation: fadeSlideUp120 0.22s var(--ease-out-expo);
+    }
+
+    .move-icon-badge svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* =========================================================================
+       8. HỘP GIẢI THÍCH & MÀN HÌNH TỔNG KẾT
+       ========================================================================= */
+    .explanation-box {
+      border-radius: 15px;
+      padding: 15px 16px;
+      border-left-width: 4px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .anim-explanation-in {
+      animation: fadeSlideUp120 0.22s var(--ease-out-expo);
+    }
+
+    .explanation-box.is-correct {
+      border-left-color: var(--chess-green);
+    }
+
+    .explanation-box.is-wrong {
+      border-left-color: var(--chess-red);
+    }
+
+    .exp-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #ffffff;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .exp-icon.is-correct { background-color: var(--chess-green); }
+    .exp-icon.is-wrong { background-color: var(--chess-red); }
+
+    .exp-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 800;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .exp-title.is-correct { color: #b4e380; }
+    .exp-title.is-wrong { color: #ff8a87; }
+
+    .exp-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #f3f4f6;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    /* MÀN HÌNH TỔNG KẾT */
+    .summary-section {
+      border-radius: 18px;
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .trophy-box {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto;
+      border-radius: 18px;
+      background: rgba(129, 182, 76, 0.24);
+      border: 1px solid rgba(129, 182, 76, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(93, 138, 50, 0.35);
+    }
+
+    .summary-kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a3d165;
+      margin-bottom: 4px;
+    }
+
+    .summary-heading {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .summary-rank-text {
+      margin: 0;
+      font-size: 14px;
+      color: #e5e7eb;
+    }
+
+    .stats-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      padding: 12px 10px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .review-block {
+      text-align: left;
+      margin-top: 4px;
+    }
+
+    .review-heading {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #e5e7eb;
+    }
+
+    .review-list {
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .review-item {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(18, 20, 18, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-left: 4px solid var(--chess-green);
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .review-item:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .review-item.is-wrong {
+      border-left-color: var(--chess-red);
+    }
+
+    .review-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .review-q-text {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.4;
+    }
+
+    .review-status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .review-status-pill.is-correct {
+      background: rgba(129, 182, 76, 0.3);
+      color: #b4e380;
+    }
+
+    .review-status-pill.is-wrong {
+      background: rgba(202, 52, 49, 0.3);
+      color: #ff8a87;
+    }
+
+    .review-ans-text {
+      margin: 5px 0 0;
+      font-size: 12px;
+      color: #d1d5db;
+    }
+
+    .summary-footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 600px) {
+      .hide-mobile { display: none !important; }
+      .question-nav-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .question-card { padding: 15px 16px; }
+      .question-title { font-size: 16px; }
+      .option-label { font-size: 14px; }
+      .summary-footer-actions { flex-direction: column; }
+      .stats-grid-3 { gap: 7px; }
+      .stat-value { font-size: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .chess-option, .option-badge, .nav-pill, .score-star-float, .streak-flame {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- HÌNH NỀN SVG KIẾN TRÚC GÓC PHỐ THE PALACE (NỘI TUYẾN) -->
+  <div id="app-bg-fallback" aria-hidden="true">
+    <svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <rect width="800" height="1200" fill="#9a9a95" />
+      <polygon points="120,250 360,190 360,720 120,720" fill="#2c4a4c" />
+      <polygon points="360,240 730,290 730,720 360,720" fill="#3a5d5e" />
+      <g stroke="#6b9394" stroke-width="1.5" opacity="0.55">
+        <line x1="160" y1="240" x2="160" y2="700" />
+        <line x1="210" y1="228" x2="210" y2="700" />
+        <line x1="260" y1="215" x2="260" y2="700" />
+        <line x1="310" y1="203" x2="310" y2="700" />
+        <line x1="410" y1="248" x2="410" y2="700" />
+        <line x1="470" y1="256" x2="470" y2="700" />
+        <line x1="530" y1="264" x2="530" y2="700" />
+        <line x1="590" y1="272" x2="590" y2="700" />
+        <line x1="650" y1="280" x2="650" y2="700" />
+      </g>
+      <polygon points="360,180 650,235 650,255 360,205" fill="#d9d7d0" />
+      <text x="515" y="230" fill="#2d2d2a" font-family="Georgia, serif" font-size="16" font-weight="bold" letter-spacing="4" transform="rotate(9.5, 515, 230)">THE PALACE</text>
+      <rect x="0" y="715" width="800" height="485" fill="#1d1a17" />
+      <polygon points="0,715 360,655 800,730 800,835 0,835" fill="#3b3630" />
+      <rect x="0" y="835" width="800" height="365" fill="#25221f" />
+    </svg>
+  </div>
+  <div id="app-bg"></div>
+  <div id="app-bg-overlay"></div>
+  <input type="file" id="bg-file-input" accept="image/*" class="hidden" />
+
+  <div class="app-shell">
+    <!-- THANH TIÊU ĐỀ TRÊN CÙNG -->
+    <header class="chess-header-glass">
+      <div class="header-inner">
+        <div class="brand-group">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
+              <path d="M9 2h6v2h2v2h3v2h-3v2h3v2h-3v2h3v2h-3v2h-2v2H9v-2H7v-2H4v-2h3v-2H4v-2h3V8H4V6h3V4h2V2zm1 5v10h4V7h-4z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <h1 id="quiz-main-title" class="brand-title">Kiến trúc Máy tính - Chương 6</h1>
+              <span id="quiz-total-badge" class="brand-badge hide-mobile">50 Câu</span>
+            </div>
+            <p id="quiz-subtitle" class="brand-subtitle">Chương 6: Kiến trúc máy tính tiên tiến và Hệ thống ảo hóa</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="shuffle-btn" type="button" class="hdr-btn" title="Xáo trộn thứ tự câu hỏi">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span class="hide-mobile">Xáo trộn</span>
+          </button>
+
+          <button id="change-bg-btn" type="button" class="hdr-btn" title="Đổi ảnh nền từ thiết bị">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <span class="hide-mobile">Đổi nền</span>
+          </button>
+
+          <button id="reset-bg-btn" type="button" class="hdr-btn hidden" title="Khôi phục nền mặc định">
+            <span>Mặc định</span>
+          </button>
+
+          <div class="hdr-pill">
+            <span id="header-progress">1/50</span>
+          </div>
+
+          <div class="hdr-pill score-pill" title="Điểm tích lũy">
+            <svg class="score-star-float" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+            </svg>
+            <span id="header-score">0</span>
+          </div>
+
+          <div class="hdr-pill" title="Chuỗi trả lời đúng liên tiếp">
+            <svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M13.5 2.2c.3 2.4-.7 4.4-2.1 5.9-1.2 1.3-2.4 2.5-2.4 4.4 0 1.5 1.1 2.7 2.6 2.7 1.8 0 2.9-1.5 2.7-3.3 2.2 1.2 3.7 3.5 3.7 6.1 0 3.9-3.1 7-7 7s-7-3.1-7-7c0-3.2 2-6 4.5-8.5 1.8-1.8 3.6-3.7 5-7.3z"/>
+            </svg>
+            <span id="header-streak">0</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-wrap">
+      <!-- BẢNG LỌC CHUYÊN ĐỀ & CHỌN NHANH SỐ CÂU -->
+      <div class="chess-glass nav-panel">
+        <div class="filter-bar">
+          <div class="filter-tabs">
+            <button type="button" data-filter="all" class="chapter-filter-btn filter-tab-active">Tất cả (50)</button>
+            <button type="button" data-filter="parallel" class="chapter-filter-btn">Xử lý song song &amp; Pipeline (20)</button>
+            <button type="button" data-filter="advanced" class="chapter-filter-btn">Kiến trúc tiên tiến (RISC/CISC, Đa nhân) (15)</button>
+            <button type="button" data-filter="virtualization" class="chapter-filter-btn">Hệ thống ảo hóa &amp; Điện toán đám mây (15)</button>
+          </div>
+          <div class="summary-status-row">
+            <span id="answered-summary" class="answered-summary-text">Đã làm: 0/50</span>
+            <button id="open-summary-btn" type="button" class="open-summary-btn">Xem tổng kết</button>
+          </div>
+        </div>
+        <div id="question-nav" class="question-nav-grid" role="navigation" aria-label="Chọn nhanh câu hỏi"></div>
+      </div>
+
+      <!-- KHU VỰC CÂU HỎI ĐANG LÀM -->
+      <section id="quiz-container" class="quiz-section">
+        <!-- THANH ĐIỀU HƯỚNG NẰM NGAY PHÍA TRÊN THẺ CÂU HỎI -->
+        <div class="chess-glass top-nav-bar">
+          <button id="prev-btn" type="button" class="chess-btn-secondary">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+            <span>Câu trước</span>
+          </button>
+
+          <button id="action-btn" type="button" class="chess-btn-primary">
+            <span id="action-btn-label">Câu tiếp theo</span>
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+
+          <button id="next-btn" type="button" class="chess-btn-secondary">
+            <span>Sau</span>
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- THẺ CÂU HỎI -->
+        <div class="chess-glass question-card">
+          <div class="question-meta-row">
+            <div class="badges-group">
+              <span id="question-badge" class="q-number-badge">Câu hỏi 1 / 50</span>
+              <span id="chapter-badge" class="q-chapter-badge">Xử lý song song &amp; Pipeline</span>
+            </div>
+            <button id="hint-btn" type="button" class="chess-btn-secondary hint-toggle-btn" title="Phím tắt: H">
+              <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z"/>
+              </svg>
+              <span>Gợi ý</span>
+            </button>
+          </div>
+
+          <h2 id="question-text" class="question-title"></h2>
+
+          <div id="hint-box" class="hint-box hidden">
+            <span>💡</span>
+            <span id="hint-text"></span>
+          </div>
+        </div>
+
+        <!-- DANH SÁCH 4 PHƯƠNG ÁN TRẢ LỜI A, B, C, D (FLOAT 120HZ) -->
+        <div id="options-list" class="options-list"></div>
+
+        <!-- HỘP GIẢI THÍCH CHI TIẾT -->
+        <div id="explanation-box" class="chess-glass explanation-box hidden">
+          <div id="explanation-icon" class="exp-icon">✓</div>
+          <div style="flex:1;min-width:0;">
+            <h3 id="explanation-title" class="exp-title">Chính xác!</h3>
+            <p id="explanation-text" class="exp-text"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MÀN HÌNH TỔNG KẾT ĐIỂM SỐ CUỐI BÀI -->
+      <section id="summary-container" class="chess-glass summary-section hidden">
+        <div class="trophy-box">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="#95c85f">
+            <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+          </svg>
+        </div>
+
+        <div>
+          <span class="summary-kicker">Hoàn thành bài kiểm tra Chương 6 (50 câu)</span>
+          <h2 id="summary-title" class="summary-heading">Kết quả Kiến trúc Máy tính - Chương 6</h2>
+          <p id="summary-rank" class="summary-rank-text">Xuất sắc! Bạn nắm rất vững kiến thức Chương 6.</p>
+        </div>
+
+        <div class="stats-grid-3">
+          <div class="stat-card">
+            <div class="stat-label">Số câu đúng</div>
+            <div id="final-correct" class="stat-value" style="color:#95c85f;">0/50</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tỷ lệ chính xác</div>
+            <div id="final-accuracy" class="stat-value">0%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Điểm / Max Streak</div>
+            <div class="stat-value" style="font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px;">
+              <span id="final-score">0</span>
+              <span style="color:#9ca3af;font-size:12px;">/</span>
+              <span>🔥<span id="final-streak-num" style="color:#ff8b2c;">0</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid-3">
+          <div class="stat-card" style="padding:9px 8px;">
+            <div class="stat-label">Pipeline &amp; Song song (20)</div>
+            <div id="stat-parallel" class="stat-value" style="font-size:15px;">0/20</div>
+          </div>
+          <div class="stat-card" style="padding:9px 8px;">
+            <div class="stat-label">Kiến trúc tiên tiến (15)</div>
+            <div id="stat-advanced" class="stat-value" style="font-size:15px;">0/15</div>
+          </div>
+          <div class="stat-card" style="padding:9px 8px;">
+            <div class="stat-label">Ảo hóa &amp; Đám mây (15)</div>
+            <div id="stat-virtualization" class="stat-value" style="font-size:15px;">0/15</div>
+          </div>
+        </div>
+
+        <div class="review-block">
+          <h3 class="review-heading">Chi tiết 50 câu hỏi Chương 6 (Bấm vào câu bất kỳ để xem lại)</h3>
+          <div id="review-list" class="review-list"></div>
+        </div>
+
+        <div class="summary-footer-actions">
+          <button id="review-back-btn" type="button" class="chess-btn-secondary" style="flex:1;padding:12px 16px;">
+            Xem lại câu hỏi
+          </button>
+          <button id="restart-btn" type="button" class="chess-btn-primary" style="flex:1;padding:12px 18px;">
+            Làm lại bài thi
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+    /* =========================================================================
+       1. DỮ LIỆU 50 CÂU HỎI CHƯƠNG 6: KIẾN TRÚC MÁY TÍNH TIÊN TIẾN & HỆ THỐNG ẢO HÓA
+       ========================================================================= */
+    const TOPIC_LABELS = Object.freeze({
+      parallel: "Chuyên đề 1: Xử lý song song & Pipeline",
+      advanced: "Chuyên đề 2: Kiến trúc tiên tiến (RISC/CISC, Đa nhân)",
+      virtualization: "Chuyên đề 3: Hệ thống ảo hóa & Điện toán đám mây"
+    });
+
+    const TOPIC_SHORT = Object.freeze({
+      parallel: "Pipeline",
+      advanced: "Tiên tiến",
+      virtualization: "Ảo hóa"
+    });
+
+    const BASE_QUESTIONS = Object.freeze([
+      /* ==================== PHẦN 1: XỬ LÝ SONG SONG & PIPELINE (20 CÂU) ==================== */
+      {
+        topic: "parallel",
+        question: "Bản chất cốt lõi của kỹ thuật đường ống lệnh (Instruction Pipeline) trong bộ xử lý là gì?",
+        options: [
+          "Tăng tần số xung nhịp của bộ dao động thạch anh lên gấp nhiều lần",
+          "Chia quá trình thực thi lệnh thành nhiều công đoạn độc lập và chồng lấp việc xử lý nhiều lệnh cùng lúc",
+          "Tăng dung lượng bộ nhớ Cache L1 để chứa toàn bộ chương trình",
+          "Sử dụng nhiều bo mạch chủ chạy độc lập trên cùng một vỏ máy"
+        ],
+        correctIndex: 1,
+        hint: "Tương tự dây chuyền lắp ráp ô tô: mỗi trạm thực hiện một công đoạn khác nhau của các sản phẩm kế tiếp nhau.",
+        explanation: "Kỹ thuật đường ống lệnh (Pipeline) chia chu trình thực hiện một lệnh thành các tầng/công đoạn kế tiếp nhau, cho phép nhiều lệnh ở các giai đoạn khác nhau được xử lý gối đầu (chồng lấp) đồng thời trong cùng một chu kỳ xung nhịp."
+      },
+      {
+        topic: "parallel",
+        question: "Thứ tự chuẩn của 5 công đoạn trong một đường ống lệnh RISC kinh điển (5-stage pipeline) là:",
+        options: [
+          "IF -> ID -> EX -> MEM -> WB",
+          "ID -> IF -> MEM -> EX -> WB",
+          "IF -> EX -> ID -> WB -> MEM",
+          "IF -> MEM -> ID -> EX -> WB"
+        ],
+        correctIndex: 0,
+        hint: "Fetch (Nạp) -> Decode (Giải mã) -> Execute (Thực thi) -> Memory (Truy cập bộ nhớ) -> Write Back (Ghi ngược kết quả).",
+        explanation: "Đường ống lệnh 5 tầng chuẩn gồm: IF (Instruction Fetch - Nạp lệnh), ID (Instruction Decode - Giải mã lệnh), EX (Execute - Thực thi ALU), MEM (Memory Access - Truy cập bộ nhớ) và WB (Write Back - Ghi kết quả về thanh ghi)."
+      },
+      {
+        topic: "parallel",
+        question: "Trong đường ống lệnh 5 tầng, công đoạn nào chịu trách nhiệm đọc giá trị các toán hạng từ tập thanh ghi (Register File) và giải mã mã thao tác (Opcode)?",
+        options: [
+          "IF (Instruction Fetch)",
+          "ID (Instruction Decode)",
+          "MEM (Memory Access)",
+          "WB (Write Back)"
+        ],
+        correctIndex: 1,
+        hint: "Công đoạn diễn ra ngay sau khi lệnh được nạp từ bộ nhớ lệnh vào thanh ghi đệm IF/ID.",
+        explanation: "Công đoạn ID (Instruction Decode) thực hiện giải mã mã lệnh để tạo tín hiệu điều khiển đồng thời đọc giá trị của các thanh ghi nguồn từ tập thanh ghi."
+      },
+      {
+        topic: "parallel",
+        question: "Một đường ống lệnh lý tưởng có k công đoạn (stages) thực hiện n lệnh độc lập với thời gian mỗi công đoạn là τ. Tổng thời gian hoàn thành toàn bộ n lệnh là:",
+        options: [
+          "n × k × τ",
+          "(k + n - 1) × τ",
+          "(k × n + 1) × τ",
+          "(n - k) × τ"
+        ],
+        correctIndex: 1,
+        hint: "Lệnh đầu tiên mất k chu kỳ để đi hết đường ống; mỗi lệnh trong (n - 1) lệnh tiếp theo hoàn thành sau 1 chu kỳ.",
+        explanation: "Lệnh đầu tiên cần k chu kỳ τ để đi qua tất cả k tầng; sau đó cứ mỗi chu kỳ τ lại có thêm 1 lệnh hoàn tất, nên (n - 1) lệnh còn lại cần (n - 1)τ. Tổng thời gian là (k + n - 1) × τ."
+      },
+      {
+        topic: "parallel",
+        question: "Hệ số tăng tốc (Speedup) lý tưởng tối đa đạt được khi áp dụng đường ống lệnh có k công đoạn cho số lượng lệnh rất lớn (n → ∞) là:",
+        options: [
+          "k / 2 lần",
+          "k lần",
+          "k² lần",
+          "2k lần"
+        ],
+        correctIndex: 1,
+        hint: "Tỷ số giữa thời gian không pipeline (n × k × τ) và thời gian có pipeline ((k + n - 1) × τ) khi n rất lớn.",
+        explanation: "Hệ số tăng tốc S = (n × k) / (k + n - 1). Khi số lượng lệnh n tiến ra vô cùng (n >> k), hệ số tăng tốc S tiến tới giới hạn lý tưởng là k lần."
+      },
+      {
+        topic: "parallel",
+        question: "Xung đột cấu trúc (Structural Hazard) trong pipeline xảy ra khi nào?",
+        options: [
+          "Hai lệnh trong đường ống cùng tranh chấp một tài nguyên phần cứng tại cùng một chu kỳ xung nhịp",
+          "Lệnh sau cần kết quả tính toán của lệnh trước chưa kịp ghi vào thanh ghi",
+          "Bộ xử lý gặp lệnh rẽ nhánh có điều kiện làm thay đổi bộ đếm chương trình PC",
+          "Dung lượng ổ cứng bị đầy khiến hệ điều hành không thể nạp trang nhớ"
+        ],
+        correctIndex: 0,
+        hint: "Ví dụ: cùng một chu kỳ, một lệnh cần đọc dữ liệu từ bộ nhớ chính trong khi lệnh khác đang nạp mã lệnh từ chính bộ nhớ đó.",
+        explanation: "Xung đột cấu trúc (Structural Hazard) phát sinh khi phần cứng không đủ tài nguyên để phục vụ đồng thời nhiều tổ hợp lệnh đang nằm trong các tầng của pipeline (ví dụ dùng chung một cổng truy cập bộ nhớ cho cả lệnh và dữ liệu)."
+      },
+      {
+        topic: "parallel",
+        question: "Biện pháp phần cứng phổ biến nhất giúp triệt tiêu xung đột cấu trúc khi truy cập bộ nhớ lệnh và bộ nhớ dữ liệu đồng thời ở tầng IF và MEM là:",
+        options: [
+          "Tách riêng bộ nhớ đệm lệnh (Instruction Cache) và bộ nhớ đệm dữ liệu (Data Cache) theo kiến trúc Harvard cải tiến",
+          "Giảm tốc độ xung nhịp CPU xuống một nửa",
+          "Loại bỏ hoàn toàn tầng ghi ngược WB",
+          "Chỉ cho phép thực hiện một lệnh duy nhất trong toàn bộ đường ống"
+        ],
+        correctIndex: 0,
+        hint: "Tách biệt đường truyền và bộ nhớ đệm cho Instruction (I-Cache) và Data (D-Cache).",
+        explanation: "Việc tách riêng Cache lệnh (L1 I-Cache) và Cache dữ liệu (L1 D-Cache) cho phép tầng IF nạp lệnh và tầng MEM đọc/ghi dữ liệu đồng thời mà không gây xung đột cấu trúc."
+      },
+      {
+        topic: "parallel",
+        question: "Xung đột dữ liệu (Data Hazard) xảy ra trong đường ống lệnh khi nào?",
+        options: [
+          "Hai lệnh độc lập sử dụng chung một đơn vị số học ALU",
+          "Một lệnh phụ thuộc vào kết quả dữ liệu của lệnh đứng trước vẫn đang được xử lý trong đường ống",
+          "Đường ống gặp lệnh nhảy không điều kiện JMP",
+          "Tốc độ bus ngoại vi chậm hơn tốc độ CPU"
+        ],
+        correctIndex: 1,
+        hint: "Ví dụ: Lệnh 1 là ADD R1, R2, R3; Lệnh 2 ngay sau đó là SUB R4, R1, R5.",
+        explanation: "Xung đột dữ liệu (Data Hazard) xuất hiện khi các lệnh có quan hệ phụ thuộc dữ liệu được thực thi chồng lấp trong pipeline, khiến lệnh sau đọc phải giá trị cũ trước khi lệnh trước kịp cập nhật."
+      },
+      {
+        topic: "parallel",
+        question: "Kỹ thuật chuyển tiếp dữ liệu (Data Forwarding / Bypassing) giải quyết xung đột dữ liệu bằng cách nào?",
+        options: [
+          "Chèn thêm các chu kỳ trễ (Stall / NOP) cho đến khi lệnh trước hoàn tất tầng WB",
+          "Đưa trực tiếp kết quả vừa tính xong ở đầu ra tầng EX/MEM tới ngay đầu vào ALU của lệnh kế tiếp mà không cần đợi ghi vào thanh ghi",
+          "Đảo ngược thứ tự các thanh ghi trong tập thanh ghi",
+          "Lưu toàn bộ dữ liệu trung gian ra đĩa cứng rồi nạp lại"
+        ],
+        correctIndex: 1,
+        hint: "Tạo đường rẽ nhánh phần cứng nội bộ nối thẳng đầu ra của thanh ghi đệm pipeline về đầu vào ALU.",
+        explanation: "Data Forwarding (Bypassing) bổ sung các đường truyền phản hồi trực tiếp từ thanh ghi đệm EX/MEM hoặc MEM/WB về đầu vào ALU, giúp lệnh sau nhận ngay kết quả mới nhất mà không bị dừng trễ."
+      },
+      {
+        topic: "parallel",
+        question: "Trong các dạng phụ thuộc dữ liệu sau, dạng nào tương ứng với xung đột đọc sau ghi (RAW - Read After Write)?",
+        options: [
+          "Lệnh sau đọc toán hạng trước khi lệnh trước kịp ghi kết quả mới vào toán hạng đó (phụ thuộc thực)",
+          "Lệnh sau ghi đè vào toán hạng trước khi lệnh trước kịp đọc giá trị cũ (phản phụ thuộc)",
+          "Hai lệnh cùng ghi vào một thanh ghi đích theo thứ tự bị đảo ngược (phụ thuộc đầu ra)",
+          "Hai lệnh cùng đọc một thanh ghi nguồn tại hai chu kỳ khác nhau"
+        ],
+        correctIndex: 0,
+        hint: "RAW là xung đột dữ liệu phổ biến nhất trong các pipeline thực thi theo thứ tự (in-order).",
+        explanation: "RAW (Read After Write) xảy ra khi lệnh sau cần đọc giá trị của một thanh ghi mà lệnh trước đó chưa kịp ghi kết quả mới vào, gây ra sai lệch dữ liệu nếu không xử lý."
+      },
+      {
+        topic: "parallel",
+        question: "Xung đột điều khiển (Control Hazard / Branch Hazard) phát sinh chủ yếu do loại lệnh nào?",
+        options: [
+          "Các lệnh số học cộng, trừ số nguyên",
+          "Các lệnh rẽ nhánh có điều kiện, nhảy hoặc gọi chương trình con làm thay đổi luồng thực thi tuần tự",
+          "Các lệnh di chuyển dữ liệu giữa hai thanh ghi",
+          "Các lệnh dịch bit logic sang trái hoặc phải"
+        ],
+        correctIndex: 1,
+        hint: "CPU đã nạp sẵn các lệnh kế tiếp vào đường ống trước khi biết điều kiện rẽ nhánh là đúng hay sai.",
+        explanation: "Xung đột điều khiển xảy ra khi gặp các lệnh rẽ nhánh (Branch/Jump), làm CPU không biết chắc chắn địa chỉ lệnh tiếp theo cần nạp cho đến khi điều kiện nhánh được tính toán xong."
+      },
+      {
+        topic: "parallel",
+        question: "Kỹ thuật dự đoán nhánh động (Dynamic Branch Prediction) sử dụng thành phần nào để ghi nhớ lịch sử thực thi của các lệnh rẽ nhánh trước đó?",
+        options: [
+          "Bảng lịch sử nhánh (BHT - Branch History Table) và bộ đệm đích nhánh (BTB)",
+          "Thanh ghi cờ tràn OF (Overflow Flag)",
+          "Bộ điều khiển truy nhập trực tiếp bộ nhớ DMAC",
+          "Giao tiếp cổng nối tiếp RS-232"
+        ],
+        correctIndex: 0,
+        hint: "Sử dụng bộ đếm bão hòa 1-bit hoặc 2-bit lưu trong bảng trạng thái nhánh.",
+        explanation: "Dự đoán nhánh động dùng bảng lịch sử nhánh (BHT - thường dùng bộ đếm bão hòa 2-bit) kết hợp bộ đệm đích nhánh (BTB) để dự đoán hướng rẽ nhánh dựa trên lịch sử chạy thực tế."
+      },
+      {
+        topic: "parallel",
+        question: "Theo phân loại kiến trúc máy tính của Michael Flynn (1966), hệ thống máy tính đơn nhân tuần tự cổ điển thuộc nhóm nào?",
+        options: [
+          "SISD (Single Instruction stream, Single Data stream)",
+          "SIMD (Single Instruction stream, Multiple Data streams)",
+          "MISD (Multiple Instruction streams, Single Data stream)",
+          "MIMD (Multiple Instruction streams, Multiple Data streams)"
+        ],
+        correctIndex: 0,
+        hint: "Một luồng lệnh duy nhất thao tác trên một luồng dữ liệu duy nhất tại một thời điểm.",
+        explanation: "SISD (Single Instruction, Single Data) đại diện cho kiến trúc máy tính tuần tự Von Neumann cổ điển: một bộ xử lý thực thi một luồng lệnh trên một luồng dữ liệu."
+      },
+      {
+        topic: "parallel",
+        question: "Kiến trúc SIMD (Single Instruction, Multiple Data) đặc trưng cho loại bộ xử lý hoặc tập lệnh mở rộng nào sau đây?",
+        options: [
+          "Bộ xử lý mảng (Array Processor), bộ xử lý vectơ và các tập lệnh đa phương tiện Intel SSE/AVX",
+          "Máy tính cá nhân đơn nhân thế hệ đầu tiên 8086",
+          "Hệ thống lưu trữ băng từ tuần tự",
+          "Bộ điều khiển ngắt lập trình 8259A"
+        ],
+        correctIndex: 0,
+        hint: "Cùng một lệnh (ví dụ cộng hai mảng) được áp dụng đồng thời lên nhiều phần tử dữ liệu khác nhau.",
+        explanation: "SIMD cho phép một đơn vị điều khiển phát cùng một lệnh tới nhiều phần tử xử lý để thao tác đồng thời trên nhiều luồng dữ liệu khác nhau (như bộ xử lý vectơ, GPU, tập lệnh SSE/AVX)."
+      },
+      {
+        topic: "parallel",
+        question: "Các hệ thống máy tính đa nhân (Multi-core) và đa bộ xử lý (Multiprocessor) hiện đại thuộc nhóm nào trong phân loại của Flynn?",
+        options: [
+          "SISD",
+          "SIMD",
+          "MISD",
+          "MIMD (Multiple Instruction streams, Multiple Data streams)"
+        ],
+        correctIndex: 3,
+        hint: "Mỗi nhân CPU có thể chạy một chương trình/luồng lệnh độc lập trên vùng dữ liệu riêng của nó.",
+        explanation: "MIMD (Multiple Instruction, Multiple Data) là kiến trúc gồm nhiều bộ xử lý/nhân độc lập, mỗi nhân thực thi luồng lệnh riêng trên dữ liệu riêng — đây là nền tảng của các máy tính đa nhân và cụm máy tính hiện đại."
+      },
+      {
+        topic: "parallel",
+        question: "Đặc trưng cơ bản của kiến trúc bộ xử lý siêu vô hướng (Superscalar) là gì?",
+        options: [
+          "Chỉ có một đường ống lệnh duy nhất và không bao giờ dùng dự đoán nhánh",
+          "Có nhiều đơn vị thực thi (ALU/FPU) song song cho phép nạp, giải mã và phát hành nhiều lệnh trong cùng một chu kỳ xung nhịp (IPC > 1)",
+          "Loại bỏ hoàn toàn bộ nhớ đệm Cache để truy cập thẳng RAM",
+          "Chỉ thực thi các lệnh có độ dài 128 bit cố định"
+        ],
+        correctIndex: 1,
+        hint: "Cho phép số lệnh hoàn thành trung bình mỗi chu kỳ (IPC - Instructions Per Cycle) lớn hơn 1.",
+        explanation: "Bộ xử lý siêu vô hướng (Superscalar) tích hợp nhiều đường ống/đơn vị thực thi song song, phần cứng tự động lập lịch và phát hành nhiều lệnh độc lập cùng lúc trong mỗi chu kỳ xung nhịp."
+      },
+      {
+        topic: "parallel",
+        question: "Điểm khác biệt chính giữa kiến trúc VLIW (Very Long Instruction Word) và kiến trúc siêu vô hướng (Superscalar) là gì?",
+        options: [
+          "VLIW giao việc đóng gói các thao tác song song cho trình biên dịch (Compiler) lúc dịch, còn Superscalar do phần cứng tự lập lịch động lúc chạy",
+          "VLIW không thể thực hiện phép toán số thực dấu chấm động",
+          "Superscalar chỉ chạy được trên hệ điều hành Linux",
+          "VLIW không sử dụng thanh ghi đa năng"
+        ],
+        correctIndex: 0,
+        hint: "VLIW ghép nhiều thao tác độc lập vào một từ lệnh rất dài ngay từ khâu biên dịch tĩnh.",
+        explanation: "Trong kiến trúc VLIW, trình biên dịch phân tích sự độc lập lệnh và đóng gói nhiều thao tác vào một từ lệnh dài để thực thi song song, giúp giảm độ phức tạp phần cứng lập lịch động so với Superscalar."
+      },
+      {
+        topic: "parallel",
+        question: "Kỹ thuật thực thi ngoài thứ tự (Out-of-Order Execution - OoOE) trong CPU hiện đại nhằm mục đích gì?",
+        options: [
+          "Thực thi các lệnh đứng sau đã sẵn sàng toán hạng thay vì để CPU ngồi chờ lệnh trước bị trễ (như Cache Miss)",
+          "Đảo lộn kết quả cuối cùng của chương trình để bảo mật dữ liệu",
+          "Tắt bớt các nhân CPU khi chạy ứng dụng nặng",
+          "Chạy chương trình từ dòng lệnh cuối cùng ngược lên dòng đầu tiên"
+        ],
+        correctIndex: 0,
+        hint: "Lệnh được thực thi theo sự sẵn sàng của dữ liệu, nhưng vẫn được hoàn tất (Commit/Retire) theo đúng thứ tự chương trình.",
+        explanation: "Out-of-Order Execution cho phép CPU linh hoạt thực thi trước các lệnh phía sau không phụ thuộc dữ liệu khi lệnh phía trước đang bị kẹt, sau đó sắp xếp lại kết quả theo đúng thứ tự gốc (In-order Commit) để tận dụng tối đa tài nguyên thực thi."
+      },
+      {
+        topic: "parallel",
+        question: "Kỹ thuật đổi tên thanh ghi (Register Renaming) được sử dụng trong CPU tiên tiến để loại bỏ loại xung đột dữ liệu nào?",
+        options: [
+          "Xung đột giả (WAR - Write After Read và WAW - Write After Write) do dùng chung tên thanh ghi kiến trúc",
+          "Xung đột cấu trúc trên bus PCIe",
+          "Xung đột ngắt phần cứng IRQ",
+          "Lỗi phân mảnh ổ đĩa cứng"
+        ],
+        correctIndex: 0,
+        hint: "Ánh xạ các thanh ghi logic của tập lệnh sang một tập thanh ghi vật lý (Physical Registers) lớn hơn nhiều bên trong CPU.",
+        explanation: "Register Renaming ánh xạ các thanh ghi kiến trúc sang nhiều thanh ghi vật lý ẩn bên trong chip, giúp triệt tiêu hoàn toàn các phụ thuộc giả WAR và WAW để mở rộng khả năng thực thi song song ngoài thứ tự."
+      },
+      {
+        topic: "parallel",
+        question: "Bộ xử lý vectơ (Vector Processor) đạt hiệu năng tính toán khoa học cao nhờ cơ chế nào?",
+        options: [
+          "Sử dụng các thanh ghi vectơ kích thước lớn chứa toàn bộ mảng số liệu và thực hiện phép toán theo kiểu đường ống sâu trên từng phần tử",
+          "Chỉ xử lý từng bit một thông qua cổng nối tiếp",
+          "Không sử dụng bất kỳ thanh ghi nào bên trong CPU",
+          "Thay thế hoàn toàn RAM bằng ổ đĩa quang"
+        ],
+        correctIndex: 0,
+        hint: "Một lệnh vectơ duy nhất (như VADD) có thể cộng hai mảng gồm 64 phần tử liên tiếp mà không cần vòng lặp kiểm tra điều kiện.",
+        explanation: "Bộ xử lý vectơ sở hữu các thanh ghi vectơ chuyên dụng và các đơn vị chức năng đường ống sâu, cho phép một lệnh duy nhất xử lý trọn vẹn một dãy dữ liệu (mảng/vectơ) với tốc độ cực cao."
+      },
+
+      /* ==================== PHẦN 2: KIẾN TRÚC TIÊN TIẾN - RISC/CISC, ĐA NHÂN (15 CÂU) ==================== */
+      {
+        topic: "advanced",
+        question: "Đặc điểm nào sau đây thuộc về kiến trúc tập lệnh rút gọn RISC (Reduced Instruction Set Computer)?",
+        options: [
+          "Tập lệnh có số lượng lớn (hàng trăm lệnh), độ dài lệnh biến đổi từ 1 đến 15 byte",
+          "Tập lệnh đơn giản, độ dài lệnh cố định, định dạng chuẩn hóa và thực thi hầu hết trong 1 chu kỳ xung nhịp",
+          "Hầu hết các lệnh số học đều thao tác trực tiếp trên ô nhớ mà không cần nạp vào thanh ghi",
+          "Chỉ có rất ít thanh ghi (từ 4 đến 8 thanh ghi)"
+        ],
+        correctIndex: 1,
+        hint: "RISC tối ưu hóa phần cứng để giải mã nhanh và chạy pipeline hiệu quả (ví dụ ARM, RISC-V, MIPS).",
+        explanation: "Kiến trúc RISC tập trung vào tập lệnh nhỏ gọn, độ dài lệnh cố định (thường 32-bit), số lượng thanh ghi lớn và thời gian thực thi mỗi lệnh đồng đều (lý tưởng 1 chu kỳ/lệnh)."
+      },
+      {
+        topic: "advanced",
+        question: "Thuật ngữ \"Kiến trúc nạp/lưu\" (Load/Store Architecture) trong các bộ xử lý RISC có nghĩa là gì?",
+        options: [
+          "Chỉ có hai lệnh duy nhất là LOAD và STORE dùng để truy cập bộ nhớ chính; mọi phép tính ALU đều thực hiện trên các thanh ghi",
+          "Mọi lệnh cộng, trừ, nhân, chia đều lấy toán hạng trực tiếp từ RAM",
+          "CPU không có bộ nhớ đệm Cache",
+          "Dữ liệu chỉ được lưu trữ trên ổ cứng SSD"
+        ],
+        correctIndex: 0,
+        hint: "Tách biệt hoàn toàn thao tác truy cập bộ nhớ (Load/Store) với thao tác tính toán (Register-to-Register).",
+        explanation: "Trong kiến trúc Load/Store của RISC, chỉ các lệnh LOAD và STORE mới được phép giao tiếp với bộ nhớ chính; tất cả các lệnh tính toán số học và logic đều phải thao tác trên các thanh ghi nội bộ."
+      },
+      {
+        topic: "advanced",
+        question: "So với kiến trúc RISC, kiến trúc tập lệnh phức hợp CISC (Complex Instruction Set Computer - như x86) có đặc trưng nào?",
+        options: [
+          "Độ dài lệnh thay đổi, nhiều chế độ định địa chỉ phức tạp và thường dùng bộ điều khiển vi chương trình (Microcode)",
+          "Không hỗ trợ bất kỳ chế độ định địa chỉ gián tiếp nào",
+          "Mọi lệnh đều bắt buộc dài đúng 32 bit",
+          "Không thể chạy được hệ điều hành Windows"
+        ],
+        correctIndex: 0,
+        hint: "CISC hướng tới việc giảm số lượng câu lệnh trong chương trình bằng các lệnh mạnh mẽ làm nhiều việc cùng lúc.",
+        explanation: "CISC có tập lệnh phong phú với độ dài biến đổi, hỗ trợ nhiều chế độ định địa chỉ phức tạp trực tiếp trên bộ nhớ và thường sử dụng bộ điều khiển vi chương trình để giải mã các lệnh phức tạp."
+      },
+      {
+        topic: "advanced",
+        question: "Trong các vi xử lý x86 hiện đại (như Intel Core, AMD Ryzen), cách kết hợp ưu điểm của CISC và RISC được thực hiện như thế nào?",
+        options: [
+          "Bên ngoài vẫn nhận tập lệnh CISC x86 để tương thích ngược, nhưng bộ giải mã bên trong dịch thành các vi thao tác (micro-ops / µops) dạng RISC để thực thi pipeline",
+          "Loại bỏ hoàn toàn tập lệnh x86 và chỉ chạy mã máy ARM",
+          "Chạy song song hai hệ điều hành riêng biệt trên phần cứng",
+          "Không sử dụng bộ giải mã lệnh"
+        ],
+        correctIndex: 0,
+        hint: "Lõi thực thi bên trong hoạt động theo nguyên lý siêu vô hướng RISC trên các µops.",
+        explanation: "Các CPU x86 hiện đại giữ giao diện tập lệnh CISC bên ngoài để tương thích phần mềm, đồng thời sử dụng bộ giải mã chuyển đổi các lệnh CISC thành các vi thao tác nhỏ gọn (micro-ops) mang đặc tính RISC để tối ưu đường ống thực thi."
+      },
+      {
+        topic: "advanced",
+        question: "Đặc điểm của hệ thống đa xử lý đối xứng SMP (Symmetric Multiprocessing) là gì?",
+        options: [
+          "Một CPU chính (Master) điều hành toàn bộ hệ thống, các CPU phụ (Slave) chỉ làm việc khi được giao",
+          "Tất cả các bộ xử lý/nhân đều bình đẳng, dùng chung bộ nhớ chính, cùng truy cập thiết bị vào/ra và chịu sự điều phối của một bản sao Hệ điều hành duy nhất",
+          "Mỗi bộ xử lý chạy một hệ điều hành độc lập và không chia sẻ bộ nhớ",
+          "Các bộ xử lý chỉ giao tiếp với nhau qua mạng Internet"
+        ],
+        correctIndex: 1,
+        hint: "Symmetric = Đối xứng: mọi nhân CPU có quyền hạn ngang nhau đối với RAM và I/O.",
+        explanation: "Trong kiến trúc SMP, các bộ xử lý bình đẳng với nhau, cùng chia sẻ không gian bộ nhớ chính và hệ thống vào/ra, được quản lý thống nhất bởi một hệ điều hành chung."
+      },
+      {
+        topic: "advanced",
+        question: "Vấn đề nhất quán bộ nhớ đệm (Cache Coherence) nảy sinh trong hệ thống đa nhân SMP vì lý do gì?",
+        options: [
+          "Mỗi nhân CPU có bộ nhớ Cache riêng (L1/L2); khi một nhân sửa đổi dữ liệu trong Cache của mình, bản sao dữ liệu đó ở Cache của nhân khác có thể bị lỗi thời",
+          "Dung lượng RAM quá nhỏ không đủ chứa hệ điều hành",
+          "Các nhân CPU chạy ở các mức điện áp khác nhau",
+          "Card đồ họa chiếm hết băng thông ổ cứng"
+        ],
+        correctIndex: 0,
+        hint: "Nhiều bản sao của cùng một dòng dữ liệu RAM tồn tại đồng thời tại các Cache cục bộ khác nhau.",
+        explanation: "Khi nhiều nhân cùng lưu bản sao của một khối nhớ trong Cache riêng và một nhân ghi giá trị mới, dữ liệu giữa các Cache và RAM trở nên không đồng nhất — đòi hỏi phải có giao thức duy trì tính nhất quán Cache."
+      },
+      {
+        topic: "advanced",
+        question: "Trong giao thức duy trì nhất quán bộ nhớ đệm MESI, 4 chữ cái M, E, S, I lần lượt viết tắt cho các trạng thái nào của một dòng Cache (Cache Line)?",
+        options: [
+          "Modified, Exclusive, Shared, Invalid",
+          "Memory, Execution, Storage, Input",
+          "Master, External, System, Internal",
+          "Main, Extended, Static, Integrated"
+        ],
+        correctIndex: 0,
+        hint: "Đã sửa đổi (Modified), Độc quyền sạch (Exclusive), Chia sẻ sạch (Shared), Không hợp lệ (Invalid).",
+        explanation: "Giao thức MESI quản lý mỗi dòng Cache theo 4 trạng thái: Modified (đã sửa đổi khác RAM), Exclusive (chỉ có ở Cache này và giống RAM), Shared (có ở nhiều Cache và giống RAM), Invalid (dữ liệu đã cũ/vô hiệu)."
+      },
+      {
+        topic: "advanced",
+        question: "Sự khác biệt cơ bản giữa kiến trúc bộ nhớ NUMA (Non-Uniform Memory Access) và UMA (Uniform Memory Access) là gì?",
+        options: [
+          "Trong NUMA, thời gian truy cập bộ nhớ phụ thuộc vào vị trí vật lý của vùng nhớ so với bộ xử lý (bộ nhớ cục bộ nhanh hơn bộ nhớ thuộc nút khác); còn UMA có thời gian truy cập đồng đều",
+          "UMA không sử dụng bộ nhớ RAM bán dẫn",
+          "NUMA chỉ áp dụng cho máy tính 8-bit đơn nhân",
+          "Trong UMA, mỗi CPU không thể truy cập vào vùng nhớ của hệ thống"
+        ],
+        correctIndex: 0,
+        hint: "Non-Uniform = Không đồng nhất: truy cập RAM gắn trực tiếp vào socket của CPU đó nhanh hơn truy cập RAM gắn ở socket CPU khác.",
+        explanation: "Ở kiến trúc UMA, mọi CPU truy cập bất kỳ ô nhớ nào với độ trễ như nhau. Ở kiến trúc NUMA, mỗi nút (socket) có bộ nhớ cục bộ riêng nên truy cập RAM cục bộ nhanh hơn truy cập RAM ở nút từ xa qua liên kết nội bộ."
+      },
+      {
+        topic: "advanced",
+        question: "Kiến trúc đa luồng đồng thời SMT (Simultaneous Multithreading - như Intel Hyper-Threading) giúp tăng hiệu năng CPU bằng cách nào?",
+        options: [
+          "Cho phép một nhân vật lý phát hành lệnh từ nhiều luồng (thread) khác nhau trong cùng một chu kỳ để tận dụng các đơn vị thực thi đang nhàn rỗi",
+          "Tự động nhân đôi dung lượng ổ cứng SSD",
+          "Thay thế hoàn toàn vai trò của bộ nhớ RAM",
+          "Giảm số lượng thanh ghi xuống còn một nửa"
+        ],
+        correctIndex: 0,
+        hint: "Nhân bản các thanh ghi kiến trúc (trạng thái luồng) trong khi dùng chung tài nguyên thực thi ALU/FPU của nhân vật lý.",
+        explanation: "SMT lưu giữ trạng thái kiến trúc của nhiều luồng trên cùng một nhân vật lý, giúp bộ lập lịch đưa các lệnh từ luồng này vào lấp đầy các đơn vị thực thi đang rảnh của luồng kia trong cùng chu kỳ."
+      },
+      {
+        topic: "advanced",
+        question: "So với CPU đa năng, bộ xử lý đồ họa GPU (Graphics Processing Unit) có kiến trúc nổi bật nào giúp đạt thông lượng tính toán song song dữ liệu cực lớn?",
+        options: [
+          "Tích hợp hàng nghìn nhân tính toán đơn giản (CUDA Cores / Stream Processors) tối ưu cho xử lý song song khối lượng dữ liệu lớn (SIMT/SIMD)",
+          "Chỉ có từ 2 đến 4 nhân cực lớn với bộ nhớ Cache L3 khổng lồ và mạch dự đoán nhánh cực kỳ phức tạp",
+          "Không có bộ nhớ video riêng mà dùng hoàn toàn đĩa mềm",
+          "Chỉ thực hiện được các phép toán logic trên chuỗi ký tự"
+        ],
+        correctIndex: 0,
+        hint: "CPU tối ưu độ trễ thấp cho ít luồng phức tạp; GPU tối ưu thông lượng cao cho hàng nghìn luồng tính toán đồng thời.",
+        explanation: "GPU dành phần lớn diện tích bán dẫn cho hàng nghìn nhân tính toán đơn giản chạy song song (mô hình SIMT/SIMD) cùng băng thông bộ nhớ rất rộng, lý tưởng cho đồ họa 3D và huấn luyện trí tuệ nhân tạo (GPGPU)."
+      },
+      {
+        topic: "advanced",
+        question: "Định luật Amdahl (Amdahl's Law) chỉ ra giới hạn nào của việc tăng tốc hệ thống bằng xử lý song song?",
+        options: [
+          "Hệ số tăng tốc tối đa luôn bị giới hạn bởi phần công việc tuần tự không thể song song hóa của chương trình",
+          "Chỉ cần tăng gấp đôi số nhân CPU thì mọi chương trình đều chạy nhanh gấp đôi",
+          "Tốc độ bộ nhớ RAM không bao giờ ảnh hưởng đến hiệu năng tổng thể",
+          "Xử lý song song chỉ có tác dụng khi chạy trên máy tính đơn nhân"
+        ],
+        correctIndex: 0,
+        hint: "Nếu phần tuần tự chiếm tỷ lệ f (ví dụ 10%), dù dùng vô hạn bộ xử lý thì tốc độ cũng không thể vượt quá 1/f (10 lần).",
+        explanation: "Theo định luật Amdahl, S_max = 1 / [(1 - P) + P/N], trong đó (1 - P) là tỷ lệ phần tuần tự. Khi N → ∞, mức tăng tốc tối đa bị chặn bởi 1 / (1 - P), khẳng định phần tuần tự là nút thắt cổ chai."
+      },
+      {
+        topic: "advanced",
+        question: "Hệ thống cụm máy tính (Cluster Computing) khác với hệ thống đa xử lý đối xứng SMP ở điểm cơ bản nào?",
+        options: [
+          "Cluster gồm nhiều máy tính độc lập (mỗi nút có CPU, RAM, hệ điều hành riêng) liên kết qua mạng tốc độ cao, còn SMP dùng chung một không gian bộ nhớ vật lý và một hệ điều hành",
+          "Cluster chỉ có duy nhất một bộ xử lý trung tâm",
+          "SMP không thể truy cập được bộ nhớ RAM",
+          "Cluster không bao giờ sử dụng giao thức mạng để trao đổi dữ liệu"
+        ],
+        correctIndex: 0,
+        hint: "Cluster là kiến trúc bộ nhớ phân tán (Distributed Memory) ghép nối nhiều node độc lập.",
+        explanation: "Trong Cluster, mỗi node là một hệ thống máy tính hoàn chỉnh có bộ nhớ riêng và giao tiếp qua mạng kết nối (như InfiniBand, Ethernet), trong khi SMP là kiến trúc chia sẻ chung bộ nhớ vật lý."
+      },
+      {
+        topic: "advanced",
+        question: "Khái niệm điện toán lưới (Grid Computing) thường mô tả mô hình kiến trúc nào?",
+        options: [
+          "Kết nối các tài nguyên tính toán không đồng nhất, phân tán về mặt địa lý thuộc nhiều tổ chức khác nhau qua mạng diện rộng để giải quyết các bài toán quy mô lớn",
+          "Một bo mạch chủ gắn hai thanh RAM chạy kênh đôi (Dual Channel)",
+          "Một vi điều khiển 8-bit điều khiển đèn giao thông",
+          "Mạng nội bộ chỉ gồm hai máy tính nối bằng cáp chéo"
+        ],
+        correctIndex: 0,
+        hint: "Tính phân tán rộng, không đồng nhất về phần cứng/hệ điều hành và liên kết lỏng lẻo hơn Cluster.",
+        explanation: "Grid Computing kết hợp sức mạnh tính toán của nhiều hệ thống phân tán địa lý và không đồng nhất thành một siêu máy tính ảo để xử lý các bài toán khoa học dữ liệu lớn."
+      },
+      {
+        topic: "advanced",
+        question: "Ưu điểm nổi bật của bộ nhớ băng thông cao HBM (High Bandwidth Memory) xếp chồng 3D (3D-Stacked Memory) trong các kiến trúc tăng tốc AI/GPU tiên tiến là gì?",
+        options: [
+          "Kết nối trực tiếp qua các xuyên silicon (TSV) với độ rộng bus cực lớn (1024-bit đến 4096-bit) giúp đạt băng thông truyền dữ liệu cao và tiết kiệm điện năng",
+          "Giá thành rẻ hơn ổ đĩa cứng cơ học HDD",
+          "Có thể tháo lắp nóng giống như thẻ nhớ SD",
+          "Chỉ hoạt động ở tần số 1 MHz"
+        ],
+        correctIndex: 0,
+        hint: "Các lớp chip DRAM được xếp chồng theo chiều dọc ngay cạnh đế chip xử lý trên lớp trung gian interposer.",
+        explanation: "HBM xếp chồng các lớp DRAM theo chiều dọc kết nối bằng công nghệ TSV (Through-Silicon Via), tạo ra giao diện bus siêu rộng với băng thông hàng trăm GB/s đến hàng TB/s và tiêu thụ ít năng lượng trên mỗi bit."
+      },
+      {
+        topic: "advanced",
+        question: "Trong kiến trúc vi xử lý hiện đại, phương pháp suy đoán thực thi (Speculative Execution) có vai trò gì?",
+        options: [
+          "Thực thi trước các lệnh nằm sau một điểm rẽ nhánh dựa trên kết quả dự đoán nhánh, và hủy bỏ kết quả nếu dự đoán sai",
+          "Tự động đoán mật khẩu đăng nhập của người dùng",
+          "Tắt nguồn máy tính khi không có kết nối mạng",
+          "Nén dữ liệu trên ổ cứng để tiết kiệm dung lượng"
+        ],
+        correctIndex: 0,
+        hint: "Kết hợp chặt chẽ với Branch Prediction để giữ cho các tầng thực thi siêu vô hướng luôn bận rộn.",
+        explanation: "Speculative Execution cho phép CPU thực thi trước các lệnh theo nhánh đã dự đoán trước khi điều kiện nhánh được xác nhận chính thức; nếu đoán đúng sẽ tiết kiệm đáng kể thời gian, nếu đoán sai sẽ xóa bỏ trạng thái tạm và quay lại nhánh đúng."
+      },
+
+      /* ==================== PHẦN 3: HỆ THỐNG ẢO HÓA & ĐIỆN TOÁN ĐÁM MÂY (15 CÂU) ==================== */
+      {
+        topic: "virtualization",
+        question: "Khái niệm ảo hóa (Virtualization) trong kiến trúc hệ thống máy tính được hiểu đúng nhất là gì?",
+        options: [
+          "Tạo ra một phiên bản phần mềm (ảo) của tài nguyên máy tính như phần cứng, hệ điều hành, thiết bị lưu trữ hoặc mạng để nhiều môi trường độc lập cùng chia sẻ một hạ tầng vật lý",
+          "Sử dụng kính thực tế ảo VR để chơi trò chơi điện tử 3D",
+          "Xóa bỏ hoàn toàn hệ điều hành khỏi máy tính",
+          "Tăng dung lượng vật lý của thanh RAM bằng phần mềm"
+        ],
+        correctIndex: 0,
+        hint: "Trừu tượng hóa tài nguyên phần cứng vật lý thành nhiều thực thể logic độc lập.",
+        explanation: "Ảo hóa là kỹ thuật tạo lớp trừu tượng hóa trên phần cứng vật lý, cho phép phân chia một máy chủ vật lý thành nhiều máy ảo (VM) độc lập, mỗi máy chạy hệ điều hành và ứng dụng riêng."
+      },
+      {
+        topic: "virtualization",
+        question: "Trình quản lý máy ảo (Hypervisor hay VMM - Virtual Machine Monitor) đảm nhận chức năng chính nào?",
+        options: [
+          "Quản lý, phân bổ tài nguyên phần cứng vật lý (CPU, RAM, I/O) và điều phối hoạt động cách ly giữa các máy ảo (Virtual Machines)",
+          "Biên dịch mã nguồn ngôn ngữ C++ sang mã máy",
+          "Quét và diệt virus trên trình duyệt web",
+          "Thiết kế giao diện đồ họa cho trang web"
+        ],
+        correctIndex: 0,
+        hint: "Đóng vai trò lớp phần mềm trung gian điều phối tài nguyên phần cứng cho các hệ điều hành khách (Guest OS).",
+        explanation: "Hypervisor (VMM) là phần mềm/firmware tạo và vận hành các máy ảo, chịu trách nhiệm ảo hóa CPU, bộ nhớ, thiết bị vào/ra và đảm bảo tính cô lập an toàn giữa các máy ảo."
+      },
+      {
+        topic: "virtualization",
+        question: "Điểm khác biệt kiến trúc cốt lõi giữa Hypervisor Loại 1 (Type 1 - Bare-metal) và Hypervisor Loại 2 (Type 2 - Hosted) là gì?",
+        options: [
+          "Type 1 chạy trực tiếp trên phần cứng vật lý không cần hệ điều hành nền (Host OS), còn Type 2 chạy như một ứng dụng trên nền một hệ điều hành chủ (Host OS)",
+          "Type 1 chỉ chạy được trên điện thoại di động, còn Type 2 chỉ chạy trên siêu máy tính",
+          "Type 2 có hiệu năng cao hơn và ít độ trễ hơn Type 1",
+          "Type 1 không hỗ trợ chạy hệ điều hành Linux làm máy ảo"
+        ],
+        correctIndex: 0,
+        hint: "Type 1 = Bare-metal (trực tiếp trên phần cứng trần); Type 2 = Hosted (cài đặt trên Windows/macOS/Linux có sẵn).",
+        explanation: "Hypervisor Type 1 cài đặt trực tiếp lên phần cứng trần (Bare-metal) nên đạt hiệu năng và độ ổn định cao cho trung tâm dữ liệu; Hypervisor Type 2 chạy thông qua một hệ điều hành chủ (Host OS) nên phù hợp cho máy cá nhân, học tập và thử nghiệm."
+      },
+      {
+        topic: "virtualization",
+        question: "Nhóm phần mềm nào sau đây đều thuộc loại Hypervisor Type 1 (Bare-metal Hypervisor)?",
+        options: [
+          "VMware ESXi, Microsoft Hyper-V, Xen, KVM",
+          "Oracle VirtualBox, VMware Workstation, Parallels Desktop",
+          "Microsoft Word, Excel, PowerPoint",
+          "Google Chrome, Mozilla Firefox, Safari"
+        ],
+        correctIndex: 0,
+        hint: "Các nền tảng ảo hóa chuyên dụng trong doanh nghiệp và trung tâm dữ liệu đám mây.",
+        explanation: "VMware ESXi, Microsoft Hyper-V, Xen và KVM là các giải pháp Hypervisor Type 1 (Bare-metal) phổ biến hàng đầu trong hạ tầng máy chủ và điện toán đám mây."
+      },
+      {
+        topic: "virtualization",
+        question: "Phần mềm nào sau đây là ví dụ điển hình của Hypervisor Loại 2 (Hosted Hypervisor) thường dùng trên máy tính cá nhân?",
+        options: [
+          "Oracle VM VirtualBox và VMware Workstation",
+          "VMware ESXi",
+          "BIOS / UEFI",
+          "Trình điều khiển card màn hình NVIDIA"
+        ],
+        correctIndex: 0,
+        hint: "Người dùng cài đặt phần mềm này lên Windows hoặc Linux đang dùng rồi mới tạo các máy ảo bên trong.",
+        explanation: "Oracle VM VirtualBox và VMware Workstation là các Hypervisor Type 2 (Hosted) điển hình, hoạt động trên nền tảng một hệ điều hành chủ sẵn có."
+      },
+      {
+        topic: "virtualization",
+        question: "Đặc điểm của kỹ thuật ảo hóa toàn phần (Full Virtualization) là gì?",
+        options: [
+          "Hệ điều hành khách (Guest OS) chạy hoàn toàn nguyên bản mà không cần chỉnh sửa mã nguồn nhân, vì Hypervisor mô phỏng đầy đủ phần cứng bên dưới",
+          "Bắt buộc phải viết lại toàn bộ nhân hệ điều hành khách trước khi cài đặt",
+          "Chỉ cho phép chạy duy nhất một máy ảo tại một thời điểm",
+          "Không hỗ trợ chạy hệ điều hành Windows làm máy ảo"
+        ],
+        correctIndex: 0,
+        hint: "Guest OS tin rằng mình đang chạy trực tiếp trên phần cứng thật sự.",
+        explanation: "Trong ảo hóa toàn phần (Full Virtualization), Hypervisor cung cấp môi trường phần cứng ảo hoàn chỉnh nên bất kỳ hệ điều hành khách nào cũng có thể chạy nguyên bản mà không cần sửa đổi nhân."
+      },
+      {
+        topic: "virtualization",
+        question: "Kỹ thuật bán ảo hóa (Paravirtualization) cải thiện hiệu năng so với ảo hóa toàn phần bằng phần mềm thuần túy bằng cách nào?",
+        options: [
+          "Nhân của hệ điều hành khách (Guest OS) được sửa đổi để nhận biết môi trường ảo và gọi trực tiếp tới Hypervisor thông qua các lệnh gọi siêu cấp (Hypercalls)",
+          "Tắt toàn bộ cơ chế bảo vệ bộ nhớ của CPU",
+          "Chạy máy ảo trực tiếp từ đĩa quang DVD",
+          "Loại bỏ hoàn toàn trình quản lý máy ảo Hypervisor"
+        ],
+        correctIndex: 0,
+        hint: "Thay vì bẫy (trap) và mô phỏng các lệnh nhạy cảm tốn kém, Guest OS chủ động giao tiếp trực tiếp với Hypervisor.",
+        explanation: "Bán ảo hóa (Paravirtualization) chỉnh sửa nhân Guest OS để thay thế các lệnh phần cứng đặc quyền bằng giao diện gọi trực tiếp (Hypercalls) tới Hypervisor, giúp giảm đáng kể chi phí mô phỏng."
+      },
+      {
+        topic: "virtualization",
+        question: "Các tập lệnh mở rộng hỗ trợ ảo hóa phần cứng trên CPU như Intel VT-x và AMD-V giải quyết khó khăn gì của kiến trúc x86?",
+        options: [
+          "Bổ sung chế độ hoạt động mới (như VMX Root và Non-Root) để Hypervisor chạy ở mức đặc quyền cao nhất còn Guest OS chạy nguyên bản ở Ring 0 ảo hóa mà không gây xung đột lệnh đặc quyền",
+          "Tăng dung lượng bộ nhớ đệm L1 lên 64 GB",
+          "Chuyển đổi kiến trúc x86 sang kiến trúc ARM",
+          "Thay thế hoàn toàn quạt tản nhiệt của CPU"
+        ],
+        correctIndex: 0,
+        hint: "Giúp ảo hóa toàn phần đạt hiệu năng gần ngang phần cứng thật mà không cần dịch nhị phân động phức tạp.",
+        explanation: "Intel VT-x và AMD-V bổ sung hỗ trợ phần cứng trực tiếp cho Hypervisor quản lý trạng thái CPU và chuyển đổi ngữ cảnh máy ảo nhanh chóng, loại bỏ tình trạng 'ring deprivileging' trên x86."
+      },
+      {
+        topic: "virtualization",
+        question: "Công nghệ Intel EPT (Extended Page Tables) và AMD RVI (Rapid Virtualization Indexing) dùng để tăng tốc thành phần nào trong hệ thống ảo hóa?",
+        options: [
+          "Ảo hóa bộ nhớ (Memory Virtualization) bằng cách dịch trực tiếp địa chỉ vật lý khách (Guest Physical) sang địa chỉ vật lý máy chủ (Host Physical) bằng phần cứng",
+          "Tăng tốc độ quay của ổ đĩa cứng cơ học",
+          "Nén tín hiệu âm thanh xuất ra loa",
+          "Tự động cập nhật BIOS qua mạng"
+        ],
+        correctIndex: 0,
+        hint: "Second Level Address Translation (SLAT) — dịch địa chỉ hai cấp bằng phần cứng trong bộ quản lý bộ nhớ MMU.",
+        explanation: "Intel EPT và AMD RVI là các công nghệ dịch địa chỉ hai cấp bằng phần cứng (SLAT), giúp loại bỏ gánh nặng duy trì bảng trang bóng (Shadow Page Tables) bằng phần mềm và tăng tốc mạnh mẽ truy xuất bộ nhớ máy ảo."
+      },
+      {
+        topic: "virtualization",
+        question: "Sự khác biệt kiến trúc cơ bản giữa ảo hóa mức hệ điều hành / Container (như Docker, LXC) và máy ảo truyền thống (VM) là gì?",
+        options: [
+          "Các Container dùng chung nhân (Kernel) của hệ điều hành chủ (Host OS) nên cực nhẹ và khởi động trong vài giây, trong khi mỗi VM phải chạy trọn vẹn một nhân Guest OS riêng",
+          "Container bắt buộc phải cài đặt kèm một bản Windows hoàn chỉnh bên trong",
+          "Máy ảo VM nhẹ hơn và tốn ít RAM hơn Container rất nhiều",
+          "Container không thể chạy trên máy chủ vật lý"
+        ],
+        correctIndex: 0,
+        hint: "Container đóng gói ứng dụng cùng thư viện phụ thuộc và chia sẻ chung Kernel với Host OS.",
+        explanation: "Container ảo hóa ở tầng hệ điều hành (dùng namespaces và cgroups để cô lập tiến trình) và dùng chung nhân Host OS, do đó nhẹ hơn, tốn ít tài nguyên và khởi động nhanh hơn nhiều so với máy ảo VM."
+      },
+      {
+        topic: "virtualization",
+        question: "Tính năng di trú nóng máy ảo (Live Migration - như VMware vMotion) cho phép thực hiện điều gì?",
+        options: [
+          "Di chuyển một máy ảo đang hoạt động từ máy chủ vật lý này sang máy chủ vật lý khác mà gần như không làm gián đoạn dịch vụ (zero-downtime)",
+          "Cài đặt lại hệ điều hành mà không cần dùng bộ nhớ RAM",
+          "Chuyển đổi một máy tính để bàn thành điện thoại thông minh",
+          "Xóa toàn bộ dữ liệu trên máy chủ nhưng vẫn giữ nguyên dung lượng ổ đĩa"
+        ],
+        correctIndex: 0,
+        hint: "Sao chép trạng thái bộ nhớ RAM và thanh ghi CPU của máy ảo qua mạng tốc độ cao trong khi máy ảo vẫn đang phục vụ người dùng.",
+        explanation: "Live Migration cho phép chuyển đổi máy chủ vật lý đang chạy máy ảo sang một máy chủ khác trong cụm mà không cần tắt máy ảo, phục vụ bảo trì phần cứng và cân bằng tải động."
+      },
+      {
+        topic: "virtualization",
+        question: "Trong điện toán đám mây (Cloud Computing), công nghệ ảo hóa đóng vai trò cốt lõi nhất ở mô hình dịch vụ nào dưới đây?",
+        options: [
+          "IaaS (Infrastructure as a Service - Hạ tầng như một dịch vụ)",
+          "Chỉ dùng trong dịch vụ gửi thư điện tử cá nhân",
+          "Chỉ dùng trong sản xuất bàn phím cơ",
+          "Không liên quan đến điện toán đám mây"
+        ],
+        correctIndex: 0,
+        hint: "Cung cấp máy chủ ảo (EC2, Azure VM), lưu trữ ảo và mạng ảo theo nhu cầu sử dụng.",
+        explanation: "Ảo hóa là nền tảng công nghệ cốt lõi của mô hình IaaS (như AWS EC2, Google Compute Engine, Microsoft Azure VMs), cho phép cấp phát, co giãn và tính phí tài nguyên tính toán ảo hóa linh hoạt."
+      },
+      {
+        topic: "virtualization",
+        question: "Kỹ thuật ảo hóa thiết bị vào/ra SR-IOV (Single Root I/O Virtualization) mang lại lợi ích gì cho các máy ảo hiệu năng cao?",
+        options: [
+          "Cho phép một thiết bị PCIe vật lý (như card mạng 100GbE) chia sẻ trực tiếp các chức năng ảo (Virtual Functions) tới từng máy ảo, bỏ qua lớp mô phỏng của Hypervisor",
+          "Giảm tốc độ truyền mạng xuống mức tối thiểu để tiết kiệm băng thông",
+          "Chỉ cho phép một máy ảo duy nhất kết nối mạng trong toàn bộ hệ thống",
+          "Thay thế giao tiếp PCIe bằng cổng PS/2"
+        ],
+        correctIndex: 0,
+        hint: "Cho phép máy ảo giao tiếp trực tiếp với phần cứng PCIe thông qua Virtual Function (VF) với độ trễ cực thấp.",
+        explanation: "SR-IOV cho phép một thiết bị PCIe xuất hiện như nhiều thiết bị vật lý độc lập (VF) gắn thẳng vào các máy ảo, giúp đạt băng thông I/O gần như phần cứng gốc và giảm tải CPU cho Hypervisor."
+      },
+      {
+        topic: "virtualization",
+        question: "Cơ chế ghi nhanh trạng thái máy ảo (Snapshot) trong hệ thống ảo hóa dùng để làm gì?",
+        options: [
+          "Lưu giữ toàn bộ trạng thái ổ đĩa, bộ nhớ và cấu hình của máy ảo tại một thời điểm cụ thể để có thể khôi phục (revert) lại nhanh chóng khi cần",
+          "Chụp ảnh màn hình máy tính và lưu thành tệp hình ảnh JPEG",
+          "Tăng xung nhịp CPU lên gấp đôi trong 5 phút",
+          "Xóa vĩnh viễn toàn bộ phân vùng ổ cứng"
+        ],
+        correctIndex: 0,
+        hint: "Rất hữu ích trước khi nâng cấp phần mềm hoặc thử nghiệm cấu hình rủi ro trên máy ảo.",
+        explanation: "Snapshot ghi lại trạng thái và dữ liệu của máy ảo tại một mốc thời gian, cho phép quản trị viên quay lui (rollback) về đúng trạng thái an toàn trước đó chỉ trong vài giây."
+      },
+      {
+        topic: "virtualization",
+        question: "Lợi ích tổng hợp lớn nhất mà công nghệ ảo hóa mang lại cho các trung tâm dữ liệu (Data Center) hiện đại là gì?",
+        options: [
+          "Hợp nhất máy chủ (Server Consolidation), nâng cao hiệu suất khai thác phần cứng, tiết kiệm điện năng/không gian và tăng tính linh hoạt khôi phục thảm họa",
+          "Làm tăng số lượng máy chủ vật lý cần mua để chạy cùng một lượng ứng dụng",
+          "Bắt buộc mỗi ứng dụng phải chạy trên một máy chủ vật lý riêng biệt với mức tải 5%",
+          "Loại bỏ hoàn toàn nhu cầu kết nối mạng Internet"
+        ],
+        correctIndex: 0,
+        hint: "Thay vì 10 máy chủ vật lý chạy 10% công suất, có thể gom thành 10 máy ảo chạy trên 1-2 máy chủ vật lý mạnh.",
+        explanation: "Ảo hóa giúp hợp nhất nhiều máy chủ lên ít phần cứng vật lý hơn, tối ưu tỷ lệ sử dụng CPU/RAM, giảm chi phí điện năng - làm mát và đơn giản hóa việc sao lưu, di trú, phục hồi hệ thống."
+      }
+    ]);
+
+    /* =========================================================================
+       2. TRẠNG THÁI ỨNG DỤNG & BỘ ĐỆM DOM TỐI ƯU 120HZ
+       ========================================================================= */
+    const OPTION_LETTERS = ["A", "B", "C", "D"];
+    let questions = BASE_QUESTIONS.slice();
+    let isShuffled = false;
+    let currentIndex = 0;
+    let activeTopicFilter = "all";
+    let userSelections = new Array(questions.length).fill(null);
+    let submittedStates = new Array(questions.length).fill(false);
+    let answerStreaks = new Array(questions.length).fill(0);
+    let score = 0;
+    let displayedScore = 0;
+    let scoreAnimRaf = null;
+    let currentStreak = 0;
+    let maxStreak = 0;
+    let isTransitioning = false;
+    let justAnsweredCurrent = false;
+    let currentCustomBgUrl = null;
+
+    // Cache toàn bộ tham chiếu DOM một lần duy nhất
+    const dom = {
+      appBg: document.getElementById("app-bg"),
+      bgFileInput: document.getElementById("bg-file-input"),
+      changeBgBtn: document.getElementById("change-bg-btn"),
+      resetBgBtn: document.getElementById("reset-bg-btn"),
+      shuffleBtn: document.getElementById("shuffle-btn"),
+      headerProgress: document.getElementById("header-progress"),
+      headerScore: document.getElementById("header-score"),
+      headerStreak: document.getElementById("header-streak"),
+      answeredSummary: document.getElementById("answered-summary"),
+      questionNav: document.getElementById("question-nav"),
+      quizContainer: document.getElementById("quiz-container"),
+      summaryContainer: document.getElementById("summary-container"),
+      questionBadge: document.getElementById("question-badge"),
+      chapterBadge: document.getElementById("chapter-badge"),
+      questionText: document.getElementById("question-text"),
+      hintBtn: document.getElementById("hint-btn"),
+      hintBox: document.getElementById("hint-box"),
+      hintText: document.getElementById("hint-text"),
+      optionsList: document.getElementById("options-list"),
+      explanationBox: document.getElementById("explanation-box"),
+      explanationIcon: document.getElementById("explanation-icon"),
+      explanationTitle: document.getElementById("explanation-title"),
+      explanationText: document.getElementById("explanation-text"),
+      prevBtn: document.getElementById("prev-btn"),
+      actionBtn: document.getElementById("action-btn"),
+      actionBtnLabel: document.getElementById("action-btn-label"),
+      nextBtn: document.getElementById("next-btn"),
+      restartBtn: document.getElementById("restart-btn"),
+      reviewBackBtn: document.getElementById("review-back-btn"),
+      openSummaryBtn: document.getElementById("open-summary-btn"),
+      filterButtons: Array.from(document.querySelectorAll(".chapter-filter-btn")),
+      finalCorrect: document.getElementById("final-correct"),
+      finalAccuracy: document.getElementById("final-accuracy"),
+      finalScore: document.getElementById("final-score"),
+      finalStreakNum: document.getElementById("final-streak-num"),
+      statParallel: document.getElementById("stat-parallel"),
+      statAdvanced: document.getElementById("stat-advanced"),
+      statVirtualization: document.getElementById("stat-virtualization"),
+      summaryRank: document.getElementById("summary-rank"),
+      reviewList: document.getElementById("review-list")
+    };
+
+    const navPillNodes = [];
+    let prevHighlightedNavIdx = -1;
+
+    /* =========================================================================
+       3. TỐI ƯU HÓA TẦN SỐ QUÉT CAO 120HZ (VISIBILITY, DELTA-TIME SCORE, IMAGE COMPRESS)
+       ========================================================================= */
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        document.body.classList.add("animations-paused");
+      } else {
+        document.body.classList.remove("animations-paused");
+      }
+    });
+
+    function animateScoreCounter(targetScore) {
+      if (scoreAnimRaf !== null) {
+        cancelAnimationFrame(scoreAnimRaf);
+        scoreAnimRaf = null;
+      }
+      const startScore = displayedScore;
+      const diff = targetScore - startScore;
+      if (diff === 0) {
+        dom.headerScore.textContent = String(targetScore);
+        return;
+      }
+      const duration = 240;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        displayedScore = Math.round(startScore + diff * eased);
+        dom.headerScore.textContent = String(displayedScore);
+        if (progress < 1) {
+          scoreAnimRaf = requestAnimationFrame(tick);
+        } else {
+          displayedScore = targetScore;
+          dom.headerScore.textContent = String(targetScore);
+          scoreAnimRaf = null;
+        }
+      }
+      scoreAnimRaf = requestAnimationFrame(tick);
+    }
+
+    function compressAndApplyBackground(file) {
+      const img = new Image();
+      const rawUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          const maxDim = 1920;
+          let w = img.naturalWidth || 1280;
+          let h = img.naturalHeight || 720;
+          if (w > maxDim || h > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(rawUrl);
+
+          canvas.toBlob((blob) => {
+            if (!blob) return;
+            if (currentCustomBgUrl) URL.revokeObjectURL(currentCustomBgUrl);
+            currentCustomBgUrl = URL.createObjectURL(blob);
+            dom.appBg.style.backgroundImage = `url("${currentCustomBgUrl}")`;
+            dom.appBg.classList.add("has-custom-bg");
+            dom.resetBgBtn.classList.remove("hidden");
+          }, "image/jpeg", 0.84);
+        } catch (err) {
+          if (currentCustomBgUrl) URL.revokeObjectURL(currentCustomBgUrl);
+          currentCustomBgUrl = rawUrl;
+          dom.appBg.style.backgroundImage = `url("${rawUrl}")`;
+          dom.appBg.classList.add("has-custom-bg");
+          dom.resetBgBtn.classList.remove("hidden");
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(rawUrl);
+      };
+      img.src = rawUrl;
+    }
+
+    dom.changeBgBtn.addEventListener("click", () => {
+      dom.bgFileInput.click();
+    });
+
+    dom.bgFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        compressAndApplyBackground(file);
+      }
+      e.target.value = "";
+    });
+
+    dom.resetBgBtn.addEventListener("click", () => {
+      dom.appBg.classList.remove("has-custom-bg");
+      dom.appBg.style.backgroundImage = "";
+      if (currentCustomBgUrl) {
+        URL.revokeObjectURL(currentCustomBgUrl);
+        currentCustomBgUrl = null;
+      }
+      dom.resetBgBtn.classList.add("hidden");
+    });
+
+    /* =========================================================================
+       4. KHỞI TẠO & CẬP NHẬT GIA TĂNG 50 Ô SỐ THỨ TỰ CÂU HỎI
+       ========================================================================= */
+    function buildNavGridOnce() {
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < questions.length; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nav-pill";
+        btn.textContent = String(i + 1);
+        btn.style.animationDelay = `${((i % 10) * 0.14).toFixed(2)}s`;
+        btn.dataset.index = String(i);
+        frag.appendChild(btn);
+        navPillNodes.push(btn);
+      }
+      dom.questionNav.appendChild(frag);
+
+      dom.questionNav.addEventListener("click", (e) => {
+        const target = e.target.closest(".nav-pill");
+        if (!target) return;
+        const idx = Number(target.dataset.index);
+        if (!Number.isNaN(idx)) {
+          navigateToQuestion(idx);
+        }
+      });
+    }
+
+    function updateSingleNavPill(idx) {
+      const btn = navPillNodes[idx];
+      if (!btn) return;
+      const q = questions[idx];
+      const matchesFilter = activeTopicFilter === "all" || q.topic === activeTopicFilter;
+      btn.classList.toggle("hidden", !matchesFilter);
+
+      const isSubmitted = submittedStates[idx];
+      if (isSubmitted) {
+        const isCorrect = userSelections[idx] === q.correctIndex;
+        const recordedStreak = answerStreaks[idx] || 0;
+        const isBrilliant = isCorrect && recordedStreak > 0 && recordedStreak % 10 === 0;
+        const isGreat = isCorrect && !isBrilliant && recordedStreak > 0 && recordedStreak % 5 === 0;
+        btn.classList.toggle("is-correct", isCorrect);
+        btn.classList.toggle("is-wrong", !isCorrect);
+        btn.classList.toggle("is-great-move", isGreat);
+        btn.classList.toggle("is-brilliant-move", isBrilliant);
+      } else {
+        btn.classList.remove("is-correct", "is-wrong", "is-great-move", "is-brilliant-move");
+      }
+
+      const isCurrent = idx === currentIndex;
+      btn.classList.toggle("is-current", isCurrent);
+      if (isCurrent) {
+        prevHighlightedNavIdx = idx;
+      }
+    }
+
+    function updateActiveNavHighlight() {
+      if (prevHighlightedNavIdx !== -1 && prevHighlightedNavIdx !== currentIndex) {
+        updateSingleNavPill(prevHighlightedNavIdx);
+      }
+      updateSingleNavPill(currentIndex);
+      const activeBtn = navPillNodes[currentIndex];
+      if (activeBtn && !activeBtn.classList.contains("hidden")) {
+        activeBtn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
+
+    function refreshAllNavPills() {
+      for (let i = 0; i < questions.length; i++) {
+        updateSingleNavPill(i);
+      }
+    }
+
+    /* =========================================================================
+       5. LOGIC BỘ LỌC CHUYÊN ĐỀ, XÁO TRỘN & ĐIỀU HƯỚNG CÂU HỎI
+       ========================================================================= */
+    dom.filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const selectedFilter = btn.dataset.filter || "all";
+        if (selectedFilter === activeTopicFilter) return;
+        activeTopicFilter = selectedFilter;
+
+        for (let i = 0; i < dom.filterButtons.length; i++) {
+          dom.filterButtons[i].classList.toggle("filter-tab-active", dom.filterButtons[i] === btn);
+        }
+        refreshAllNavPills();
+
+        if (selectedFilter !== "all") {
+          if (questions[currentIndex].topic !== selectedFilter) {
+            const firstInTopic = questions.findIndex((q) => q.topic === selectedFilter);
+            if (firstInTopic !== -1) {
+              navigateToQuestion(firstInTopic);
+            }
+          }
+        }
+      });
+    });
+
+    dom.shuffleBtn.addEventListener("click", () => {
+      isShuffled = !isShuffled;
+      if (isShuffled) {
+        const arr = BASE_QUESTIONS.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        questions = arr;
+        dom.shuffleBtn.classList.add("is-active");
+      } else {
+        questions = BASE_QUESTIONS.slice();
+        dom.shuffleBtn.classList.remove("is-active");
+      }
+      resetQuizState();
+    });
+
+    function resetQuizState() {
+      currentIndex = 0;
+      activeTopicFilter = "all";
+      userSelections = new Array(questions.length).fill(null);
+      submittedStates = new Array(questions.length).fill(false);
+      answerStreaks = new Array(questions.length).fill(0);
+      score = 0;
+      displayedScore = 0;
+      currentStreak = 0;
+      maxStreak = 0;
+      justAnsweredCurrent = false;
+
+      for (let i = 0; i < dom.filterButtons.length; i++) {
+        dom.filterButtons[i].classList.toggle("filter-tab-active", dom.filterButtons[i].dataset.filter === "all");
+      }
+
+      dom.summaryContainer.classList.add("hidden");
+      dom.quizContainer.classList.remove("hidden");
+      updateHeaderStats(true);
+      refreshAllNavPills();
+      renderQuestion(true);
+    }
+
+    function updateHeaderStats(immediateScore = false) {
+      let answeredCount = 0;
+      for (let i = 0; i < submittedStates.length; i++) {
+        if (submittedStates[i]) answeredCount++;
+      }
+
+      dom.headerProgress.textContent = `${currentIndex + 1}/${questions.length}`;
+      if (immediateScore) {
+        dom.headerScore.textContent = String(score);
+      } else {
+        animateScoreCounter(score);
+      }
+      dom.headerStreak.textContent = String(currentStreak);
+      dom.answeredSummary.textContent = `Đã làm: ${answeredCount}/${questions.length}`;
+    }
+
+    function navigateToQuestion(targetIndex) {
+      if (isTransitioning || targetIndex === currentIndex || targetIndex < 0 || targetIndex >= questions.length) {
+        return;
+      }
+      isTransitioning = true;
+      const direction = targetIndex > currentIndex ? "forward" : "backward";
+
+      if (!dom.summaryContainer.classList.contains("hidden")) {
+        dom.summaryContainer.classList.add("hidden");
+        dom.quizContainer.classList.remove("hidden");
+        currentIndex = targetIndex;
+        justAnsweredCurrent = false;
+        updateActiveNavHighlight();
+        renderQuestion(true);
+        dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right", "anim-slide-in-left", "anim-slide-in-right");
+        void dom.quizContainer.offsetWidth;
+        dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-in-right" : "anim-slide-in-left");
+        isTransitioning = false;
+        return;
+      }
+
+      dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right", "anim-slide-in-left", "anim-slide-in-right");
+      void dom.quizContainer.offsetWidth;
+      dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-out-left" : "anim-slide-out-right");
+
+      window.setTimeout(() => {
+        currentIndex = targetIndex;
+        justAnsweredCurrent = false;
+        updateActiveNavHighlight();
+        renderQuestion(true);
+        dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right");
+        void dom.quizContainer.offsetWidth;
+        dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-in-right" : "anim-slide-in-left");
+        window.setTimeout(() => {
+          dom.quizContainer.classList.remove("anim-slide-in-right", "anim-slide-in-left");
+          isTransitioning = false;
+        }, 220);
+      }, 150);
+    }
+
+    /* =========================================================================
+       6. HIỂN THỊ CÂU HỎI & 4 THẺ ĐÁP ÁN FLOAT 120HZ
+       ========================================================================= */
+    function createChessMoveIcon(type) {
+      const wrap = document.createElement("span");
+      wrap.className = "move-icon-badge";
+      if (type === "best") {
+        wrap.title = "Best Move (Đáp án đúng)";
+        wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="18" cy="18" r="18" fill="#769656"/>
+          <path d="M18 7.5l3.05 6.18 6.82.99-4.93 4.81 1.16 6.79L18 23.06l-6.1 3.21 1.16-6.79-4.93-4.81 6.82-.99z" fill="#4f6936" transform="translate(0, 1.3)"/>
+          <path d="M18 7.5l3.05 6.18 6.82.99-4.93 4.81 1.16 6.79L18 23.06l-6.1 3.21 1.16-6.79-4.93-4.81 6.82-.99z" fill="#ffffff"/>
+        </svg>`;
+      } else if (type === "brilliant") {
+        wrap.title = "Brilliant Move!! (Chuỗi đúng chia hết cho 10)";
+        wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="18" cy="18" r="18" fill="#1baca6"/>
+          <g fill="#0e6e6a" transform="translate(0, 1.3)">
+            <rect x="11.2" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+            <rect x="11.2" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+            <rect x="20.0" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+            <rect x="20.0" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+          </g>
+          <g fill="#ffffff">
+            <rect x="11.2" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+            <rect x="11.2" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+            <rect x="20.0" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+            <rect x="20.0" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+          </g>
+        </svg>`;
+      } else if (type === "great") {
+        wrap.title = "Great Move! (Chuỗi đúng chia hết cho 5)";
+        wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="18" cy="18" r="18" fill="#6a92b8"/>
+          <g fill="#3f5d7a" transform="translate(0, 1.3)">
+            <rect x="15.3" y="7.5" width="5.4" height="13.5" rx="1.2"/>
+            <rect x="15.3" y="23.2" width="5.4" height="5.3" rx="1.2"/>
+          </g>
+          <g fill="#ffffff">
+            <rect x="15.3" y="7.5" width="5.4" height="13.5" rx="1.2"/>
+            <rect x="15.3" y="23.2" width="5.4" height="5.3" rx="1.2"/>
+          </g>
+        </svg>`;
+      } else {
+        wrap.title = "Blunder (Đáp án sai)";
+        wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="18" cy="18" r="18" fill="#e02828"/>
+          <g fill="#991616" transform="translate(0, 1.2)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="18.5" text-anchor="middle">
+            <text x="18" y="24.5">??</text>
+          </g>
+          <g fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="18.5" text-anchor="middle">
+            <text x="18" y="24.5">??</text>
+          </g>
+        </svg>`;
+      }
+      return wrap;
+    }
+
+    function renderQuestion(animateEntrance = false) {
+      const q = questions[currentIndex];
+      const isSubmitted = submittedStates[currentIndex];
+      const selectedOption = userSelections[currentIndex];
+      const recordedStreak = answerStreaks[currentIndex] || 0;
+      const isBrilliantMove = isSubmitted && selectedOption === q.correctIndex && recordedStreak > 0 && recordedStreak % 10 === 0;
+      const isGreatMove = isSubmitted && selectedOption === q.correctIndex && !isBrilliantMove && recordedStreak > 0 && recordedStreak % 5 === 0;
+
+      updateHeaderStats(false);
+      dom.questionBadge.textContent = `Câu hỏi ${currentIndex + 1} / ${questions.length}`;
+      dom.chapterBadge.textContent = TOPIC_LABELS[q.topic] || "Chương 6";
+      dom.questionText.textContent = q.question;
+
+      dom.hintBox.classList.add("hidden");
+      dom.hintText.textContent = q.hint;
+
+      const frag = document.createDocumentFragment();
+      for (let optIdx = 0; optIdx < q.options.length; optIdx++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = isSubmitted;
+
+        const staggerDelay = (optIdx * 0.26).toFixed(2);
+        let cls = "chess-option ";
+        if (animateEntrance && !isSubmitted) {
+          cls += "option-enter ";
+          btn.style.animationDelay = `${(0.04 * (optIdx + 1)).toFixed(2)}s, ${staggerDelay}s`;
+        } else if (!isSubmitted) {
+          btn.style.animationDelay = `${staggerDelay}s`;
+        }
+
+        if (isSubmitted) {
+          if (optIdx === selectedOption) {
+            cls += "selected-floating ";
+          } else {
+            btn.style.animationDelay = `${staggerDelay}s`;
+          }
+
+          if (optIdx === q.correctIndex) {
+            cls += isBrilliantMove ? "correct brilliant-move " : (isGreatMove ? "correct great-move " : "correct ");
+          } else if (optIdx === selectedOption && optIdx !== q.correctIndex) {
+            cls += "wrong ";
+          } else {
+            cls += "is-dimmed ";
+          }
+        }
+
+        btn.className = cls.trim();
+
+        const badge = document.createElement("span");
+        badge.className = "option-badge";
+        badge.style.animationDelay = `${(optIdx * 0.2).toFixed(2)}s`;
+        badge.textContent = OPTION_LETTERS[optIdx];
+
+        const label = document.createElement("span");
+        label.className = "option-label";
+        label.textContent = q.options[optIdx];
+
+        btn.appendChild(badge);
+        btn.appendChild(label);
+
+        if (isSubmitted && optIdx === q.correctIndex) {
+          if (optIdx === selectedOption) {
+            btn.appendChild(createChessMoveIcon(isBrilliantMove ? "brilliant" : (isGreatMove ? "great" : "best")));
+          } else {
+            const checkIcon = document.createElement("span");
+            checkIcon.className = "option-status-icon";
+            checkIcon.textContent = "✓";
+            btn.appendChild(checkIcon);
+          }
+        } else if (isSubmitted && optIdx === selectedOption && optIdx !== q.correctIndex) {
+          btn.appendChild(createChessMoveIcon("blunder"));
+        }
+
+        btn.addEventListener("click", () => handleSelectAndCheck(optIdx));
+        frag.appendChild(btn);
+      }
+
+      dom.optionsList.innerHTML = "";
+      dom.optionsList.appendChild(frag);
+
+      if (isSubmitted) {
+        const isCorrect = selectedOption === q.correctIndex;
+        const moveStateClass = isCorrect
+          ? (isBrilliantMove ? "is-brilliant-move" : (isGreatMove ? "is-great-move" : "is-correct"))
+          : "is-wrong";
+        dom.explanationBox.classList.remove("hidden", "is-correct", "is-wrong", "is-great-move", "is-brilliant-move", "anim-explanation-in");
+        if (justAnsweredCurrent) {
+          void dom.explanationBox.offsetWidth;
+          dom.explanationBox.classList.add("anim-explanation-in");
+        }
+        dom.explanationBox.classList.add(moveStateClass);
+        dom.explanationIcon.className = `exp-icon ${moveStateClass}`;
+        dom.explanationIcon.textContent = isCorrect ? (isBrilliantMove ? "!!" : (isGreatMove ? "!" : "✓")) : "??";
+        dom.explanationTitle.className = `exp-title ${moveStateClass}`;
+        dom.explanationTitle.textContent = isCorrect
+          ? (isBrilliantMove
+              ? `Brilliant Move!! Chuỗi ${recordedStreak} câu đúng liên tiếp!`
+              : (isGreatMove ? `Great Move! Chuỗi ${recordedStreak} câu đúng liên tiếp!` : "Best Move! Chính xác!"))
+          : `Blunder! Chưa chính xác — Đáp án đúng là ${OPTION_LETTERS[q.correctIndex]}.`;
+        dom.explanationText.textContent = q.explanation;
+      } else {
+        dom.explanationBox.classList.add("hidden");
+      }
+
+      dom.prevBtn.disabled = currentIndex === 0;
+      dom.nextBtn.disabled = currentIndex === questions.length - 1;
+
+      const allAnswered = submittedStates.every(Boolean);
+      if (allAnswered) {
+        dom.actionBtnLabel.textContent = "Xem tổng kết điểm số";
+      } else if (currentIndex === questions.length - 1) {
+        dom.actionBtnLabel.textContent = "Tới câu chưa làm";
+      } else {
+        dom.actionBtnLabel.textContent = "Câu tiếp theo";
+      }
+    }
+
+    function handleSelectAndCheck(optIdx) {
+      if (submittedStates[currentIndex]) return;
+      userSelections[currentIndex] = optIdx;
+      submittedStates[currentIndex] = true;
+      justAnsweredCurrent = true;
+
+      const q = questions[currentIndex];
+      const isCorrect = optIdx === q.correctIndex;
+      if (isCorrect) {
+        score += 100;
+        currentStreak += 1;
+        if (currentStreak > maxStreak) maxStreak = currentStreak;
+        answerStreaks[currentIndex] = currentStreak;
+      } else {
+        currentStreak = 0;
+        answerStreaks[currentIndex] = 0;
+      }
+
+      updateSingleNavPill(currentIndex);
+      renderQuestion(false);
+    }
+
+    /* =========================================================================
+       7. SỰ KIỆN NÚT ĐIỀU HƯỚNG, PHÍM TẮT & MÀN HÌNH TỔNG KẾT
+       ========================================================================= */
+    dom.hintBtn.addEventListener("click", () => {
+      dom.hintBox.classList.toggle("hidden");
+    });
+
+    dom.prevBtn.addEventListener("click", () => {
+      if (currentIndex > 0) navigateToQuestion(currentIndex - 1);
+    });
+
+    dom.nextBtn.addEventListener("click", () => {
+      if (currentIndex < questions.length - 1) navigateToQuestion(currentIndex + 1);
+    });
+
+    dom.actionBtn.addEventListener("click", () => {
+      const allAnswered = submittedStates.every(Boolean);
+      if (allAnswered) {
+        showSummary();
+        return;
+      }
+      if (currentIndex < questions.length - 1) {
+        navigateToQuestion(currentIndex + 1);
+      } else {
+        const firstUnanswered = submittedStates.findIndex((s) => !s);
+        if (firstUnanswered !== -1) {
+          navigateToQuestion(firstUnanswered);
+        } else {
+          showSummary();
+        }
+      }
+    });
+
+    dom.openSummaryBtn.addEventListener("click", showSummary);
+
+    function showSummary() {
+      dom.quizContainer.classList.add("hidden");
+      dom.summaryContainer.classList.remove("hidden");
+
+      let correctCount = 0;
+      let parCorrect = 0, parTotal = 0;
+      let advCorrect = 0, advTotal = 0;
+      let virCorrect = 0, virTotal = 0;
+      const frag = document.createDocumentFragment();
+
+      for (let idx = 0; idx < questions.length; idx++) {
+        const q = questions[idx];
+        const isCorrect = submittedStates[idx] && userSelections[idx] === q.correctIndex;
+        if (isCorrect) correctCount++;
+
+        if (q.topic === "parallel") {
+          parTotal++;
+          if (isCorrect) parCorrect++;
+        } else if (q.topic === "advanced") {
+          advTotal++;
+          if (isCorrect) advCorrect++;
+        } else if (q.topic === "virtualization") {
+          virTotal++;
+          if (isCorrect) virCorrect++;
+        }
+
+        const userAnsText =
+          userSelections[idx] !== null
+            ? `${OPTION_LETTERS[userSelections[idx]]}. ${q.options[userSelections[idx]]}`
+            : "Chưa trả lời";
+        const correctAnsText = `${OPTION_LETTERS[q.correctIndex]}. ${q.options[q.correctIndex]}`;
+
+        const row = document.createElement("div");
+        row.className = `review-item ${isCorrect ? "" : "is-wrong"}`;
+        row.dataset.index = String(idx);
+
+        const top = document.createElement("div");
+        top.className = "review-item-top";
+
+        const pQ = document.createElement("p");
+        pQ.className = "review-q-text";
+        pQ.textContent = `[${TOPIC_SHORT[q.topic]}] Câu ${idx + 1}: ${q.question}`;
+
+        const badge = document.createElement("span");
+        badge.className = `review-status-pill ${isCorrect ? "is-correct" : "is-wrong"}`;
+        badge.textContent = isCorrect ? "Đúng" : userSelections[idx] === null ? "Bỏ trống" : "Sai";
+
+        top.appendChild(pQ);
+        top.appendChild(badge);
+
+        const pAns = document.createElement("p");
+        pAns.className = "review-ans-text";
+        pAns.textContent = isCorrect
+          ? `Bạn chọn: ${userAnsText}`
+          : `Bạn chọn: ${userAnsText} • Đáp án đúng: ${correctAnsText}`;
+
+        row.appendChild(top);
+        row.appendChild(pAns);
+        frag.appendChild(row);
+      }
+
+      const accuracy = Math.round((correctCount / questions.length) * 100);
+      dom.finalCorrect.textContent = `${correctCount}/${questions.length}`;
+      dom.finalAccuracy.textContent = `${accuracy}%`;
+      dom.finalScore.textContent = String(score);
+      dom.finalStreakNum.textContent = String(maxStreak);
+      dom.statParallel.textContent = `${parCorrect}/${parTotal}`;
+      dom.statAdvanced.textContent = `${advCorrect}/${advTotal}`;
+      dom.statVirtualization.textContent = `${virCorrect}/${virTotal}`;
+
+      if (accuracy === 100) {
+        dom.summaryRank.textContent = "Tuyệt đối! Bạn đã làm chủ hoàn toàn 50 câu Chương 6.";
+      } else if (accuracy >= 80) {
+        dom.summaryRank.textContent = "Rất xuất sắc! Kiến thức Chương 6 về Kiến trúc tiên tiến & Ảo hóa rất vững.";
+      } else if (accuracy >= 50) {
+        dom.summaryRank.textContent = "Khá tốt! Hãy rà soát lại các câu sai bên dưới để đạt điểm tối đa nhé.";
+      } else {
+        dom.summaryRank.textContent = "Cố gắng lên! Bấm vào từng câu bên dưới để xem giải thích và ôn tập lại nhé.";
+      }
+
+      dom.reviewList.innerHTML = "";
+      dom.reviewList.appendChild(frag);
+    }
+
+    dom.reviewList.addEventListener("click", (e) => {
+      const item = e.target.closest(".review-item");
+      if (!item) return;
+      const idx = Number(item.dataset.index);
+      if (!Number.isNaN(idx)) {
+        navigateToQuestion(idx);
+      }
+    });
+
+    dom.reviewBackBtn.addEventListener("click", () => {
+      dom.summaryContainer.classList.add("hidden");
+      dom.quizContainer.classList.remove("hidden");
+      justAnsweredCurrent = false;
+      updateActiveNavHighlight();
+      renderQuestion(true);
+    });
+
+    dom.restartBtn.addEventListener("click", () => {
+      questions = BASE_QUESTIONS.slice();
+      isShuffled = false;
+      dom.shuffleBtn.classList.remove("is-active");
+      resetQuizState();
+    });
+
+    // Hỗ trợ phím tắt tốc độ cao (1-4 / A-D chọn đáp án, Mũi tên trái/phải chuyển câu, H bật gợi ý)
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!dom.summaryContainer.classList.contains("hidden")) return;
+      const key = e.key.toLowerCase();
+      if (key === "arrowleft") {
+        e.preventDefault();
+        if (currentIndex > 0) navigateToQuestion(currentIndex - 1);
+      } else if (key === "arrowright") {
+        e.preventDefault();
+        if (currentIndex < questions.length - 1) navigateToQuestion(currentIndex + 1);
+      } else if (key === "h") {
+        dom.hintBox.classList.toggle("hidden");
+      } else if (!submittedStates[currentIndex]) {
+        const map = { "1": 0, "a": 0, "2": 1, "b": 1, "3": 2, "c": 2, "4": 3, "d": 3 };
+        if (Object.prototype.hasOwnProperty.call(map, key)) {
+          handleSelectAndCheck(map[key]);
+        }
+      }
+    });
+
+    // Khởi chạy ứng dụng ngay lập tức
+    buildNavGridOnce();
+    resetQuizState();
+  </script>
+</body>
+</html>

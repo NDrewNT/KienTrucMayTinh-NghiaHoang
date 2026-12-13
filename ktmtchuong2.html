@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Kiến trúc Máy tính - Chương 2 (93 Câu Trắc nghiệm)</title>
+<style>
+/* =========================================================================
+1. BIẾN THIẾT KẾ & NỀN TẢNG HIỆU NĂNG CAO 120HZ (ZERO EXTERNAL DEPENDENCIES)
+========================================================================= */
+:root {
+  --chess-green: #81b64c;
+  --chess-green-hover: #95c85f;
+  --chess-green-dark: #5d8a32;
+  --chess-green-tint: #b8e97c;
+  --chess-red: #ca3431;
+  --chess-red-dark: #8f1f1d;
+  --chess-red-tint: #ff8a87;
+  --glass-bg: rgba(30, 32, 30, 0.56);
+  --glass-header-bg: rgba(24, 26, 24, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: #161616;
+  color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeSpeed;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: #161616;
+  color: #ffffff;
+  overflow-x: hidden;
+  touch-action: manipulation;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* =========================================================================
+2. LỚP HÌNH NỀN TĨNH GPU-PROMOTED & KHUNG KÍNH MỜ TÁCH LỚP
+========================================================================= */
+#app-bg-fallback,
+#app-bg,
+#app-bg-overlay {
+  position: fixed;
+  inset: 0;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+#app-bg-fallback {
+  z-index: 0;
+  background: linear-gradient(180deg, #989894 0%, #7d7e7a 35%, #3c352f 75%, #1d1a17 100%);
+  contain: strict;
+}
+
+#app-bg-fallback svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#app-bg {
+  z-index: 1;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+#app-bg.has-custom-bg {
+  opacity: 1;
+}
+
+#app-bg-overlay {
+  z-index: 2;
+  background: radial-gradient(circle at top center, rgba(16, 17, 16, 0.22) 0%, rgba(12, 13, 12, 0.56) 100%);
+}
+
+/* Các khung thẻ lớn đứng yên ổn định, tách layer GPU riêng cho backdrop-filter */
+.chess-glass {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+/* =========================================================================
+3. KEYFRAMES GPU-ONLY (CHỈ DÙNG TRANSFORM TRANSLATE3D & OPACITY -> 120HZ)
+========================================================================= */
+@keyframes floatOption120 {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -3.5px, 0);
+  }
+}
+
+@keyframes floatSelected120 {
+  0%, 100% {
+    transform: translate3d(0, -2px, 0) scale3d(1.008, 1.008, 1);
+  }
+  50% {
+    transform: translate3d(0, -5.5px, 0) scale3d(1.013, 1.013, 1);
+  }
+}
+
+@keyframes floatBadge120 {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) scale3d(1, 1, 1);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0) scale3d(1.045, 1.045, 1);
+  }
+}
+
+@keyframes floatNavPill120 {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+@keyframes floatStar120 {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) scale3d(1, 1, 1);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0) scale3d(1.1, 1.1, 1);
+  }
+}
+
+@keyframes floatFlame120 {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) scale3d(1, 1, 1);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) scale3d(1.12, 1.12, 1);
+  }
+}
+
+@keyframes optionEnter120 {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale3d(0.985, 0.985, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes slideOutLeft120 {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+}
+
+@keyframes slideInRight120 {
+  0% {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slideOutRight120 {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0);
+  }
+}
+
+@keyframes slideInLeft120 {
+  0% {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fadeSlideUp120 {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pulseCorrect120 {
+  0% {
+    transform: translate3d(0, 0, 0) scale3d(0.98, 0.98, 1);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale3d(1.022, 1.022, 1);
+  }
+  100% {
+    transform: translate3d(0, -2px, 0) scale3d(1.008, 1.008, 1);
+  }
+}
+
+@keyframes shakeWrong120 {
+  0%, 100% {
+    transform: translate3d(0, -2px, 0);
+  }
+  20% {
+    transform: translate3d(-7px, -2px, 0);
+  }
+  40% {
+    transform: translate3d(7px, -2px, 0);
+  }
+  60% {
+    transform: translate3d(-4px, -2px, 0);
+  }
+  80% {
+    transform: translate3d(4px, -2px, 0);
+  }
+}
+
+/* Tự động dừng animation trên GPU khi tab ẩn để tiết kiệm pin và giữ mát máy */
+body.animations-paused * {
+  animation-play-state: paused !important;
+}
+
+/* =========================================================================
+4. HEADER & THƯƠNG HIỆU (PHONG CÁCH CHESS.COM GLASS)
+========================================================================= */
+.app-shell {
+  position: relative;
+  z-index: 10;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.chess-header-glass {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--glass-header-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+.header-inner {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #8ec456 0%, var(--chess-green) 100%);
+  border-bottom: 3px solid var(--chess-green-dark);
+  box-shadow: 0 4px 12px rgba(129, 182, 76, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+
+.brand-badge {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(129, 182, 76, 0.28);
+  border: 1px solid rgba(129, 182, 76, 0.65);
+  color: #c5f095;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.brand-subtitle {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hdr-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f3f4f6;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.hdr-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.hdr-btn:active {
+  transform: translate3d(0, 1px, 0);
+}
+
+.hdr-btn.is-active {
+  background: rgba(129, 182, 76, 0.42);
+  border-color: var(--chess-green-tint);
+  color: #ffffff;
+}
+
+.hdr-pill {
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-pill {
+  color: #a3d165;
+}
+
+/* FLOAT CHO NGÔI SAO XANH LÁ & NGỌN LỬA STREAK */
+.score-star-float {
+  width: 16px;
+  height: 16px;
+  color: var(--chess-green);
+  filter: drop-shadow(0 0 5px rgba(129, 182, 76, 0.6));
+  animation: floatStar120 2.4s ease-in-out infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.streak-flame {
+  width: 18px;
+  height: 18px;
+  color: #ff7b1c;
+  filter: drop-shadow(0 0 6px rgba(255, 136, 0, 0.7));
+  animation: floatFlame120 2.1s ease-in-out infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.main-wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 16px 14px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* =========================================================================
+5. BẢNG CHỌN NHANH & LỌC CHƯƠNG
+========================================================================= */
+.nav-panel {
+  border-radius: 14px;
+  padding: 12px 13px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chapter-filter-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f3f4f6;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.chapter-filter-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.chapter-filter-btn.filter-tab-active {
+  background-color: var(--chess-green);
+  border-color: var(--chess-green-tint);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(129, 182, 76, 0.35);
+}
+
+.summary-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.answered-summary-text {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e5e7eb;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.open-summary-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(129, 182, 76, 0.32);
+  border: 1px solid rgba(129, 182, 76, 0.65);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #c5f095;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.open-summary-btn:hover {
+  background: rgba(129, 182, 76, 0.52);
+}
+
+/* LƯỚI 93 Ô SỐ CÂU HỎI - TỐI ƯU 120HZ VỚI CONTENT-VISIBILITY & CONTAIN */
+.question-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 128px;
+  overflow-y: auto;
+  padding: 4px 2px;
+  overscroll-behavior: contain;
+  contain: layout style;
+}
+
+.nav-pill {
+  height: 31px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 20, 18, 0.62);
+  color: #f3f4f6;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: floatNavPill120 2.8s ease-in-out infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: 31px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-pill:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.nav-pill.is-correct {
+  background: rgba(129, 182, 76, 0.9);
+  border-color: var(--chess-green-tint);
+  color: #ffffff;
+}
+
+.nav-pill.is-wrong {
+  background: rgba(202, 52, 49, 0.9);
+  border-color: var(--chess-red-tint);
+  color: #ffffff;
+}
+
+.nav-pill.is-current {
+  box-shadow: 0 0 0 2px #ffffff, 0 4px 10px rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+
+/* =========================================================================
+6. KHU VỰC CÂU HỎI & CÁC NÚT ĐIỀU HƯỚNG CHESS.COM
+========================================================================= */
+.quiz-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.anim-slide-out-left { animation: slideOutLeft120 0.16s var(--ease-out-expo) forwards; }
+.anim-slide-in-right { animation: slideInRight120 0.22s var(--ease-out-expo) forwards; }
+.anim-slide-out-right { animation: slideOutRight120 0.16s var(--ease-out-expo) forwards; }
+.anim-slide-in-left { animation: slideInLeft120 0.22s var(--ease-out-expo) forwards; }
+.anim-explanation-in { animation: fadeSlideUp120 0.22s var(--ease-out-expo) forwards; }
+
+.top-nav-bar {
+  border-radius: 13px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.chess-btn-primary {
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #8ec456 0%, var(--chess-green) 100%);
+  border: 1px solid var(--chess-green-tint);
+  border-bottom: 3px solid var(--chess-green-dark);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 14px rgba(129, 182, 76, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.chess-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #9ad162 0%, var(--chess-green-hover) 100%);
+  box-shadow: 0 6px 18px rgba(129, 182, 76, 0.48);
+}
+
+.chess-btn-primary:active:not(:disabled) {
+  transform: translate3d(0, 2px, 0);
+  border-bottom-width: 1px;
+}
+
+.chess-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chess-btn-secondary {
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 3px solid rgba(0, 0, 0, 0.42);
+  color: #f3f4f6;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.chess-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.chess-btn-secondary:active:not(:disabled) {
+  transform: translate3d(0, 2px, 0);
+  border-bottom-width: 1px;
+}
+
+.chess-btn-secondary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* THẺ CÂU HỎI CHÍNH */
+.question-card {
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+
+.question-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.badges-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.q-number-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 8px;
+  background: rgba(129, 182, 76, 0.28);
+  border: 1px solid rgba(129, 182, 76, 0.7);
+  color: #c5f095;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.q-chapter-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e5e7eb;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hint-toggle-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.hint-toggle-btn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.28);
+}
+
+.question-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.48;
+  color: #ffffff;
+  white-space: pre-line;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
+}
+
+.hint-box {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: rgba(245, 158, 11, 0.24);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fef3c7;
+  font-size: 13.5px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.5;
+  animation: fadeSlideUp120 0.2s var(--ease-out-expo);
+}
+
+/* =========================================================================
+7. 4 THẺ ĐÁP ÁN & HUY HIỆU LỰA CHỌN (FLOAT 120HZ GPU-ACCELERATED)
+========================================================================= */
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  contain: layout style;
+}
+
+.chess-option {
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: rgba(28, 30, 28, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 3px solid rgba(0, 0, 0, 0.5);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  animation: floatOption120 3.0s ease-in-out infinite;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.chess-option.option-enter {
+  animation: optionEnter120 0.28s var(--ease-out-expo) both,
+             floatOption120 3.0s ease-in-out 0.28s infinite;
+}
+
+.chess-option:hover:not(:disabled) {
+  background: rgba(46, 50, 46, 0.92);
+  border-color: rgba(149, 200, 95, 0.65);
+}
+
+.chess-option:disabled {
+  cursor: default;
+}
+
+.option-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  animation: floatBadge120 2.6s ease-in-out infinite;
+  will-change: transform;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.chess-option:hover:not(:disabled) .option-badge {
+  background: var(--chess-green);
+  border-color: var(--chess-green-tint);
+  color: #ffffff;
+}
+
+.option-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.42;
+  word-break: break-word;
+}
+
+.option-status-icon {
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.chess-option.is-dimmed {
+  opacity: 0.72;
+}
+
+.chess-option.selected-floating {
+  opacity: 1 !important;
+  z-index: 4;
+  animation: floatSelected120 2.5s ease-in-out infinite !important;
+}
+
+.chess-option.correct {
+  opacity: 1 !important;
+  background: rgba(129, 182, 76, 0.94) !important;
+  border-color: var(--chess-green-tint) !important;
+  border-bottom: 3px solid var(--chess-green-dark) !important;
+  box-shadow: 0 8px 22px rgba(93, 138, 50, 0.45);
+}
+
+.chess-option.correct .option-badge {
+  background-color: #ffffff;
+  color: var(--chess-green-dark);
+}
+
+.chess-option.correct.selected-floating {
+  animation: pulseCorrect120 0.36s var(--ease-out-expo),
+             floatSelected120 2.5s ease-in-out 0.36s infinite !important;
+}
+
+.chess-option.wrong {
+  opacity: 1 !important;
+  background: rgba(202, 52, 49, 0.94) !important;
+  border-color: #ff807d !important;
+  border-bottom: 3px solid var(--chess-red-dark) !important;
+  box-shadow: 0 8px 22px rgba(143, 31, 29, 0.45);
+}
+
+.chess-option.wrong .option-badge {
+  background-color: #ffffff;
+  color: var(--chess-red);
+}
+
+.chess-option.wrong.selected-floating {
+  animation: shakeWrong120 0.34s ease-out,
+             floatSelected120 2.5s ease-in-out 0.34s infinite !important;
+}
+
+/* =========================================================================
+   BỔ SUNG: PHONG CÁCH GREAT MOVE (STREAK CHIA HẾT CHO 5) & ICON CHESS.COM
+   ========================================================================= */
+.chess-option.great-move {
+  opacity: 1 !important;
+  background: rgba(92, 139, 176, 0.95) !important;
+  border-color: #a6cbe8 !important;
+  border-bottom: 3px solid #436b8c !important;
+  box-shadow: 0 8px 22px rgba(67, 107, 140, 0.5);
+}
+
+.chess-option.great-move .option-badge {
+  background-color: #ffffff;
+  color: #436b8c;
+}
+
+.chess-option.great-move.selected-floating {
+  animation: pulseCorrect120 0.36s var(--ease-out-expo),
+             floatSelected120 2.5s ease-in-out 0.36s infinite !important;
+}
+
+/* BỔ SUNG: PHONG CÁCH BRILLIANT MOVE (STREAK CHIA HẾT CHO 10) */
+.chess-option.brilliant-move {
+  opacity: 1 !important;
+  background: rgba(27, 172, 166, 0.95) !important;
+  border-color: #7ee8e3 !important;
+  border-bottom: 3px solid #127874 !important;
+  box-shadow: 0 8px 24px rgba(27, 172, 166, 0.52);
+}
+
+.chess-option.brilliant-move .option-badge {
+  background-color: #ffffff;
+  color: #127874;
+}
+
+.chess-option.brilliant-move.selected-floating {
+  animation: pulseCorrect120 0.36s var(--ease-out-expo),
+             floatSelected120 2.5s ease-in-out 0.36s infinite !important;
+}
+
+.move-icon-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  animation: pulseCorrect120 0.36s var(--ease-out-expo);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.move-icon-badge svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.explanation-box.is-great-move {
+  border-left-color: #6a92b8;
+}
+
+.exp-icon.is-great-move {
+  background-color: #6a92b8;
+}
+
+.exp-title.is-great-move {
+  color: #a6cbe8;
+}
+
+.nav-pill.is-great-move {
+  background: rgba(92, 139, 176, 0.94);
+  border-color: #a6cbe8;
+  color: #ffffff;
+}
+
+.explanation-box.is-brilliant-move {
+  border-left-color: #1baca6;
+}
+
+.exp-icon.is-brilliant-move {
+  background-color: #1baca6;
+}
+
+.exp-title.is-brilliant-move {
+  color: #7ee8e3;
+}
+
+.nav-pill.is-brilliant-move {
+  background: rgba(27, 172, 166, 0.94);
+  border-color: #7ee8e3;
+  color: #ffffff;
+}
+
+/* =========================================================================
+8. HỘP GIẢI THÍCH & MÀN HÌNH TỔNG KẾT
+========================================================================= */
+.explanation-box {
+  border-radius: 15px;
+  padding: 15px 16px;
+  border-left-width: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.explanation-box.is-correct {
+  border-left-color: var(--chess-green);
+}
+
+.explanation-box.is-wrong {
+  border-left-color: var(--chess-red);
+}
+
+.exp-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #ffffff;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.exp-icon.is-correct { background-color: var(--chess-green); }
+.exp-icon.is-wrong { background-color: var(--chess-red); }
+
+.exp-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.exp-title.is-correct { color: #b4e380; }
+.exp-title.is-wrong { color: #ff8a87; }
+
+.exp-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #f3f4f6;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* MÀN HÌNH TỔNG KẾT */
+.summary-section {
+  border-radius: 18px;
+  padding: 24px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  animation: fadeSlideUp120 0.25s var(--ease-out-expo);
+}
+
+.trophy-box {
+  width: 74px;
+  height: 74px;
+  border-radius: 18px;
+  background: rgba(129, 182, 76, 0.24);
+  border: 2px solid var(--chess-green);
+  box-shadow: 0 8px 24px rgba(129, 182, 76, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.summary-kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: rgba(129, 182, 76, 0.24);
+  border: 1px solid rgba(129, 182, 76, 0.55);
+  color: #c5f095;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.summary-heading {
+  margin: 8px 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.summary-rank-text {
+  margin: 0;
+  font-size: 14px;
+  color: #e2e8f0;
+  line-height: 1.45;
+}
+
+.stats-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.stats-grid-1 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+
+.stat-card {
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-block {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.review-heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #e5e7eb;
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
+
+.review-item {
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 4px solid var(--chess-green);
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: 64px;
+  transition: background-color 0.15s ease;
+}
+
+.review-item.is-wrong {
+  border-left-color: var(--chess-red);
+}
+
+.review-item:hover {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.review-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-q-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.4;
+}
+
+.review-status-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.review-status-pill.is-correct {
+  background: rgba(129, 182, 76, 0.3);
+  color: #b4e380;
+}
+
+.review-status-pill.is-wrong {
+  background: rgba(202, 52, 49, 0.3);
+  color: #ff8a87;
+}
+
+.review-ans-text {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: #d1d5db;
+  line-height: 1.4;
+}
+
+.summary-footer-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+}
+
+/* SCROLLBAR & RESPONSIVE */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); border-radius: 9999px; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.28); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.45); }
+
+@media (max-width: 600px) {
+  .hide-mobile { display: none !important; }
+  .question-nav-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .question-card { padding: 15px 16px; }
+  .question-title { font-size: 16px; }
+  .option-label { font-size: 14px; }
+  .summary-footer-actions { flex-direction: column; }
+  .stats-grid-3 { gap: 7px; }
+  .stat-value { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chess-option, .option-badge, .nav-pill, .score-star-float, .streak-flame {
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<!-- HÌNH NỀN SVG KIẾN TRÚC GÓC PHỐ THE PALACE (NỘI TUYẾN) -->
+<div id="app-bg-fallback" aria-hidden="true">
+  <svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <rect width="800" height="1200" fill="#9a9a95" />
+    <polygon points="120,250 360,190 360,720 120,720" fill="#2c4a4c" />
+    <polygon points="360,240 730,290 730,720 360,720" fill="#3a5d5e" />
+    <g stroke="#6b9394" stroke-width="1.5" opacity="0.55">
+      <line x1="160" y1="240" x2="160" y2="700" />
+      <line x1="210" y1="228" x2="210" y2="700" />
+      <line x1="440" y1="490" x2="440" y2="660" />
+      <line x1="560" y1="485" x2="560" y2="655" />
+      <line x1="680" y1="480" x2="680" y2="650" />
+    </g>
+    <text x="560" y="552" text-anchor="middle" fill="#a89882" font-size="44" font-weight="800" letter-spacing="4">THE</text>
+    <text x="560" y="606" text-anchor="middle" fill="#a89882" font-size="48" font-weight="800" letter-spacing="3">PALACE</text>
+    <polygon points="110,700 570,635 800,665 800,1200 110,1200" fill="#5b4a3c" />
+  </svg>
+</div>
+<div id="app-bg"></div>
+<div id="app-bg-overlay"></div>
+<input type="file" id="bg-file-input" accept="image/*" class="hidden" />
+
+<div class="app-shell">
+  <!-- THANH TIÊU ĐỀ TRÊN CÙNG -->
+  <header class="chess-header-glass">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
+            <path d="M9 2h6v2h2v2h3v2h-3v2h3v2h-3v2h3v2h-3v2h-2v2H9v-2H7v-2H4v-2h3v-2H4v-2h3V8H4V6h3V4h2V2zm1 5v10h4V7h-4z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 id="quiz-main-title" class="brand-title">Kiến trúc Máy tính - Chương 2 (93 Câu)</h1>
+            <span id="quiz-total-badge" class="brand-badge hide-mobile">93 Câu</span>
+          </div>
+          <p id="quiz-subtitle" class="brand-subtitle">Chương 2: Biểu diễn thông tin trong máy tính</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="shuffle-btn" type="button" class="hdr-btn" title="Xáo trộn thứ tự câu hỏi">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span class="hide-mobile">Xáo trộn</span>
+        </button>
+
+        <button id="change-bg-btn" type="button" class="hdr-btn" title="Đổi ảnh nền từ thiết bị">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          <span class="hide-mobile">Đổi nền</span>
+        </button>
+
+        <button id="reset-bg-btn" type="button" class="hdr-btn hidden" title="Khôi phục nền mặc định">
+          <span>Mặc định</span>
+        </button>
+
+        <div class="hdr-pill">
+          <span id="header-progress">1/93</span>
+        </div>
+
+        <div class="hdr-pill score-pill" title="Điểm tích lũy">
+          <svg class="score-star-float" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+          </svg>
+          <span id="header-score">0</span>
+        </div>
+
+        <div class="hdr-pill" title="Chuỗi trả lời đúng liên tiếp">
+          <svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13.5 2.2c.3 2.4-.7 4.4-2.1 5.9-1.2 1.3-2.4 2.5-2.4 4.4 0 1.5 1.1 2.7 2.6 2.7 1.8 0 2.9-1.5 2.7-3.3 2.2 1.2 3.7 3.5 3.7 6.1 0 3.9-3.1 7-7 7s-7-3.1-7-7c0-3.2 2-6 4.5-8.5 1.8-1.8 3.6-3.7 5-7.3z"/>
+          </svg>
+          <span id="header-streak">0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="main-wrap">
+    <!-- BẢNG LỌC CHƯƠNG & CHỌN NHANH SỐ CÂU -->
+    <div class="chess-glass nav-panel">
+      <div class="filter-bar">
+        <div class="filter-tabs">
+          <button type="button" data-filter="all" class="chapter-filter-btn filter-tab-active">Tất cả (93)</button>
+          <button type="button" data-filter="2" class="chapter-filter-btn">Chương 2 (93)</button>
+        </div>
+        <div class="summary-status-row">
+          <span id="answered-summary" class="answered-summary-text">Đã làm: 0/93</span>
+          <button id="open-summary-btn" type="button" class="open-summary-btn">Xem tổng kết</button>
+        </div>
+      </div>
+      <div id="question-nav" class="question-nav-grid" role="navigation" aria-label="Chọn nhanh câu hỏi"></div>
+    </div>
+
+    <!-- KHU VỰC CÂU HỎI ĐANG LÀM -->
+    <section id="quiz-container" class="quiz-section">
+      <!-- THANH ĐIỀU HƯỚNG NẰM NGAY PHÍA TRÊN THẺ CÂU HỎI -->
+      <div class="chess-glass top-nav-bar">
+        <button id="prev-btn" type="button" class="chess-btn-secondary">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          <span>Câu trước</span>
+        </button>
+
+        <button id="action-btn" type="button" class="chess-btn-primary">
+          <span id="action-btn-label">Câu tiếp theo</span>
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+
+        <button id="next-btn" type="button" class="chess-btn-secondary">
+          <span>Sau</span>
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- THẺ CÂU HỎI -->
+      <div class="chess-glass question-card">
+        <div class="question-meta-row">
+          <div class="badges-group">
+            <span id="question-badge" class="q-number-badge">Câu hỏi 1 / 93</span>
+            <span id="chapter-badge" class="q-chapter-badge">Chương 2: Biểu diễn thông tin trong máy tính</span>
+          </div>
+          <button id="hint-btn" type="button" class="chess-btn-secondary hint-toggle-btn" title="Phím tắt: H">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z"/>
+            </svg>
+            <span>Gợi ý</span>
+          </button>
+        </div>
+
+        <h2 id="question-text" class="question-title"></h2>
+
+        <div id="hint-box" class="hint-box hidden">
+          <span>💡</span>
+          <span id="hint-text"></span>
+        </div>
+      </div>
+
+      <!-- DANH SÁCH 4 PHƯƠNG ÁN TRẢ LỜI A, B, C, D (FLOAT 120HZ) -->
+      <div id="options-list" class="options-list"></div>
+
+      <!-- HỘP GIẢI THÍCH CHI TIẾT -->
+      <div id="explanation-box" class="chess-glass explanation-box hidden">
+        <div id="explanation-icon" class="exp-icon">✓</div>
+        <div style="flex:1;min-width:0;">
+          <h3 id="explanation-title" class="exp-title">Chính xác!</h3>
+          <p id="explanation-text" class="exp-text"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH TỔNG KẾT ĐIỂM SỐ CUỐI BÀI -->
+    <section id="summary-container" class="chess-glass summary-section hidden">
+      <div class="trophy-box">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="#95c85f">
+          <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+        </svg>
+      </div>
+
+      <div>
+        <span class="summary-kicker">Hoàn thành bài kiểm tra 93 câu</span>
+        <h2 id="summary-title" class="summary-heading">Kết quả Chương 2 - Kiến trúc Máy tính</h2>
+        <p id="summary-rank" class="summary-rank-text">Xuất sắc! Bạn nắm rất vững kiến thức Chương 2 - Biểu diễn thông tin trong máy tính.</p>
+      </div>
+
+      <div class="stats-grid-3">
+        <div class="stat-card">
+          <div class="stat-label">Số câu đúng</div>
+          <div id="final-correct" class="stat-value" style="color:#95c85f;">0/93</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tỷ lệ chính xác</div>
+          <div id="final-accuracy" class="stat-value">0%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Điểm / Max Streak</div>
+          <div class="stat-value" style="font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px;">
+            <span id="final-score">0</span>
+            <span style="color:#9ca3af;font-size:12px;">/</span>
+            <span>🔥<span id="final-streak-num" style="color:#ff8b2c;">0</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid-1">
+        <div class="stat-card" style="padding:9px 8px;">
+          <div class="stat-label">Chương 2: Biểu diễn thông tin trong máy tính (93 câu)</div>
+          <div id="stat-ch2" class="stat-value" style="font-size:15px;">0/93</div>
+        </div>
+      </div>
+
+      <div class="review-block">
+        <h3 class="review-heading">Chi tiết 93 câu hỏi (Bấm vào câu bất kỳ để xem lại)</h3>
+        <div id="review-list" class="review-list"></div>
+      </div>
+
+      <div class="summary-footer-actions">
+        <button id="review-back-btn" type="button" class="chess-btn-secondary" style="flex:1;padding:12px 16px;">
+          Xem lại câu hỏi
+        </button>
+        <button id="restart-btn" type="button" class="chess-btn-primary" style="flex:1;padding:12px 18px;">
+          Làm lại bài thi
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================================
+1. DỮ LIỆU 93 CÂU HỎI CHƯƠNG 2: BIỂU DIỄN THÔNG TIN TRONG MÁY TÍNH
+========================================================================= */
+const CHAPTER_LABELS = Object.freeze({
+  2: "Chương 2: Biểu diễn thông tin trong máy tính"
+});
+
+const BASE_QUESTIONS = Object.freeze([
+  { chapter: 2, question: "Máy tính sử dụng hệ đếm nào dưới đây?", options: ["Hệ thập phân", "Hệ bát phân", "Hệ thập lục phân", "Hệ nhị phân"], correctIndex: 3, hint: "Các linh kiện điện tử số hoạt động dựa trên hai trạng thái đóng/ngắt (0 và 1).", explanation: "Máy tính sử dụng hệ đếm nhị phân (cơ số 2, gồm hai chữ số 0 và 1) để biểu diễn và xử lý mọi thông tin." },
+  { chapter: 2, question: "Đơn vị đo thông tin nhỏ nhất là:", options: ["Hz", "bit", "Byte", "mb"], correctIndex: 1, hint: "Viết tắt của Binary Digit, chỉ nhận một trong hai giá trị 0 hoặc 1.", explanation: "Bit (Binary Digit) là đơn vị đo lượng thông tin nhỏ nhất trong tin học." },
+  { chapter: 2, question: "1 byte bằng mấy bit ?", options: ["1", "2", "8", "4"], correctIndex: 2, hint: "Đây là đơn vị cơ bản dùng để mã hóa một ký tự trong bảng mã ASCII chuẩn.", explanation: "Theo quy ước chuẩn quốc tế, 1 byte gồm 8 bit." },
+  { chapter: 2, question: "Hệ nhị phân sử dụng bao nhiêu ký số để biểu diễn?", options: ["1", "2", "12", "20"], correctIndex: 1, hint: "Cơ số của hệ nhị phân là 2.", explanation: "Hệ nhị phân (cơ số 2) sử dụng 2 ký số là 0 và 1 để biểu diễn mọi giá trị." },
+  { chapter: 2, question: "Hệ bát phân sử dụng bao nhiêu ký số để biểu diễn?", options: ["7", "8", "9", "18"], correctIndex: 1, hint: "Bát = 8 (gồm các chữ số từ 0 đến 7).", explanation: "Hệ bát phân (Octal, cơ số 8) sử dụng 8 ký số từ 0 đến 7." },
+  { chapter: 2, question: "Hệ thập phân sử dụng bao nhiêu ký số để biểu diễn?", options: ["10", "9", "11", "100"], correctIndex: 0, hint: "Thập = 10 (gồm các chữ số từ 0 đến 9).", explanation: "Hệ thập phân (Decimal, cơ số 10) sử dụng 10 ký số từ 0 đến 9." },
+  { chapter: 2, question: "Hệ thập lục phân sử dụng bao nhiêu ký số để biểu diễn?", options: ["10", "60", "16", "6"], correctIndex: 2, hint: "Thập lục = 16 (gồm 0..9 và A..F).", explanation: "Hệ thập lục phân (Hexadecimal, cơ số 16) sử dụng 16 ký số gồm 0–9 và A–F." },
+  { chapter: 2, question: "Các ký số biểu diễn trong hệ Hexa là:", options: ["Từ 0 đến 9 và A, B, C, D, E, F", "Từ 0 đến 10 và A, B, C, D, E, F", "Từ 1 đến 9 và A, B, C, D, E, F, H", "Từ 1 đến 9 và A, B, C, D, E, F, G"], correctIndex: 0, hint: "10 chữ số đầu từ 0 đến 9 kết hợp với 6 chữ cái in hoa đầu bảng chữ cái.", explanation: "Hệ Hexa sử dụng 16 ký tự biểu diễn bao gồm các chữ số từ 0 đến 9 và các chữ cái A, B, C, D, E, F." },
+  { chapter: 2, question: "Trong biểu diễn của số Hexa thì chữ E tương đương với số:", options: ["12", "13", "14", "15"], correctIndex: 2, hint: "A = 10, B = 11, C = 12, D = 13, E = ?", explanation: "Trong hệ thập lục phân: A=10, B=11, C=12, D=13, E=14 và F=15." },
+  { chapter: 2, question: "Trong biểu diễn của số Hexa thì các chữ cái A, B, C, D, E, F tương đương với các số:", options: ["9, 10, 11, 12, 13, 14", "10, 11, 12, 13, 14, 15", "11, 12, 13, 14, 15, 16", "12, 13, 14, 15, 16, 17"], correctIndex: 1, hint: "Chữ cái A bắt đầu ngay sau chữ số 9 (tức là 10).", explanation: "Các ký tự A, B, C, D, E, F trong hệ Hexa lần lượt tương ứng với các giá trị thập phân 10, 11, 12, 13, 14, 15." },
+  { chapter: 2, question: "Số 40₁₀ biểu diễn ở hệ bát phân là số nào dưới đây?", options: ["48", "50", "05", "500"], correctIndex: 1, hint: "Lấy 40 chia cho 8 được thương là 5, dư 0 -> viết ngược lại là 50.", explanation: "40 : 8 = 5 dư 0; 5 : 8 = 0 dư 5. Viết số dư theo thứ tự ngược lại ta được 50₈." },
+  { chapter: 2, question: "Số thập phân 78₁₀ biểu diễn ở hệ thập lục phân là số nào dưới đây?", options: ["4D", "4E", "E4", "5D"], correctIndex: 1, hint: "78 : 16 = 4 dư 14 (mà 14 trong hệ Hexa là E).", explanation: "78 = 4 × 16 + 14. Trong hệ Hexa, 4 giữ nguyên là 4, còn 14 ứng với chữ E nên 78₁₀ = 4E₁₆." },
+  { chapter: 2, question: "Số thập phân 15₁₀ biểu diễn ở hệ nhị phân là số nào dưới đây?", options: ["1101", "1001", "1110", "1111"], correctIndex: 3, hint: "15 = 8 + 4 + 2 + 1 = 2³ + 2² + 2¹ + 2⁰.", explanation: "15₁₀ = 1×2³ + 1×2² + 1×2¹ + 1×2⁰ = 1111₂." },
+  { chapter: 2, question: "Số nhị phân 8 bit 1001 1111 có mã bù 1 là :", options: ["1001 0000", "0110 0000", "0110 1010", "0110 0001"], correctIndex: 1, hint: "Mã bù 1 thu được bằng cách đảo ngược toàn bộ các bit (0 thành 1, 1 thành 0).", explanation: "Đảo từng bit của 1001 1111 (bit 1 -> 0, bit 0 -> 1) ta được mã bù 1 là 0110 0000." },
+  { chapter: 2, question: "Số thập phân 30₁₀ biểu diễn ở dạng nhị phân là số nào dưới đây?", options: ["101110", "111110", "11110", "101110"], correctIndex: 2, hint: "30 = 16 + 8 + 4 + 2 = 31 - 1.", explanation: "30₁₀ = 16 + 8 + 4 + 2 = 1×2⁴ + 1×2³ + 1×2² + 1×2¹ + 0×2⁰ = 11110₂." },
+  { chapter: 2, question: "Số thập phân 40₁₀ biểu diễn ở hệ nhị phân là số nào dưới đây?", options: ["110000", "101000", "100100", "111100"], correctIndex: 1, hint: "40 = 32 + 8 = 2⁵ + 2³.", explanation: "40₁₀ = 32 + 8 = 1×2⁵ + 0×2⁴ + 1×2³ + 0×2² + 0×2¹ + 0×2⁰ = 101000₂." },
+  { chapter: 2, question: "Trong số dấu chấm động biểu diễn dạng 32 bit trong máy tính, thành phần số mũ có độ dài bao nhiêu bit?", options: ["6 bit", "7 bit", "8 bit", "9 bit"], correctIndex: 2, hint: "Chuẩn IEEE 754 độ chính xác đơn (32 bit) chia thành: 1 bit dấu + 8 bit mũ + 23 bit định trị.", explanation: "Trong định dạng dấu chấm động IEEE 754 32-bit, phần số mũ (Exponent) có độ dài 8 bit." },
+  { chapter: 2, question: "Trong số dấu chấm động biểu diễn dạng 32 bit trong máy tính, phần định trị có độ dài bao nhiêu bit?", options: ["16 bit", "18 bit", "20 bit", "23 bit"], correctIndex: 3, hint: "32 - 1 (dấu) - 8 (số mũ) = 23 bit.", explanation: "Trong chuẩn số thực dấu chấm động 32-bit IEEE 754, phần định trị (Mantissa/Fraction) chiếm 23 bit." },
+  { chapter: 2, question: "Trong số dấu chấm động biểu diễn dạng 32 bit trong máy tính, thành phần định dấu có độ dài bao nhiêu bit?", options: ["1 bit", "2 bit", "3 bit", "5 bit"], correctIndex: 0, hint: "Chỉ cần 1 bit đầu tiên (0 cho số dương, 1 cho số âm).", explanation: "Thành phần định dấu (Sign bit) luôn có độ dài 1 bit (0 là số dương, 1 là số âm)." },
+  { chapter: 2, question: "Hệ Hexa thường được sử dụng để viết gọn cho hệ nào dưới đây?", options: ["Hệ thập phân", "Hệ bát phân", "Hệ nhị phân", "Hệ thập lục phân"], correctIndex: 2, hint: "Mỗi 1 chữ số Hexa thay thế gọn gàng cho đúng 4 bit.", explanation: "Vì 16 = 2⁴ nên mỗi ký số Hexa biểu diễn gọn cho một nhóm 4 bit nhị phân, giúp con người dễ đọc và ghi chép chuỗi nhị phân dài." },
+  { chapter: 2, question: "Số nhị phân 0111₂ biểu diễn ở hệ thập phân là số nào dưới đây?", options: ["8", "7", "9", "6"], correctIndex: 1, hint: "0×8 + 1×4 + 1×2 + 1×1 = ?", explanation: "0111₂ = 4 + 2 + 1 = 7₁₀." },
+  { chapter: 2, question: "Đối với biểu diễn số nguyên có dấu sử dụng mã bù 1, phát biểu nào dưới đây là đúng?", options: ["Bit cao nhất là 1 thì đó là số dương", "Bit thấp nhất là 1 thì đó là số âm", "Bit cao nhất là 0 thì đó là số dương", "Bit thấp nhất là 0 thì đó là số dương"], correctIndex: 2, hint: "Bit ngoài cùng bên trái (MSB - bit cao nhất) là bit dấu: 0 là dương, 1 là âm.", explanation: "Trong biểu diễn số có dấu (dấu-độ lớn, bù 1, bù 2), bit cao nhất (MSB) bằng 0 biểu thị số dương và bằng 1 biểu thị số âm." },
+  { chapter: 2, question: "Số bát phân 67₈ biểu diễn ở hệ nhị phân là số nào dưới đây?", options: ["100111", "101011", "110111", "101111"], correctIndex: 2, hint: "Đổi từng chữ số bát phân sang 3 bit nhị phân: 6 = 110, 7 = 111.", explanation: "6₈ = 110₂ và 7₈ = 111₂. Ghép lại ta được 67₈ = 110111₂." },
+  { chapter: 2, question: "Số Hexa EF (H) biểu diễn ở dạng nhị phân là số nào dưới đây?", options: ["1100 0111", "1111 1110", "1111 1101", "1110 1111"], correctIndex: 3, hint: "Đổi từng ký số sang 4 bit: E (14) = 1110, F (15) = 1111.", explanation: "E₁₆ = 14₁₀ = 1110₂ và F₁₆ = 15₁₀ = 1111₂. Ghép lại ta được EF(H) = 1110 1111₂." },
+  { chapter: 2, question: "Đối với số nguyên không dấu, 8 bit, giá trị biểu diễn số 261₁₀ là:", options: ["1001 0001", "1010 1011", "1000 0111", "Không biểu diễn được"], correctIndex: 3, hint: "Số nguyên không dấu 8 bit chỉ biểu diễn được từ 0 đến 2⁸ - 1 = 255.", explanation: "Phạm vi biểu diễn của số nguyên không dấu 8 bit là từ 0 đến 255. Vì 261 > 255 nên không biểu diễn được (bị tràn số)." },
+  { chapter: 2, question: "Để chuyển một số ở hệ nhị phân sang hệ Hexa ta làm theo cách nào dưới đây?", options: ["Nhóm từng 4 bít từ phải sang trái của số nhị phân, sau đó đổi giá trị của 4 bit đó sang hệ Hexa", "Nhóm từng 4 bít từ trái sang phải của số nhị phân, sau đó đổi giá trị của 4 bit đó sang hệ Hexa", "Nhóm từng 2 bít từ phải sang trái của số nhị phân, sau đó đổi giá trị của 2 bit đó sang hệ Hexa", "Nhóm từng 2 bít từ trái sang phải của số nhị phân, sau đó đổi giá trị của 2 bit đó sang hệ Hexa"], correctIndex: 0, hint: "16 = 2⁴ nên nhóm 4 bit một, bắt đầu từ hàng đơn vị (bên phải) sang trái.", explanation: "Để đổi từ nhị phân sang Hexa (đối với phần nguyên), ta nhóm từng cụm 4 bit từ phải sang trái (thêm 0 bên trái nếu thiếu) rồi đổi từng cụm 4 bit sang ký số Hexa." },
+  { chapter: 2, question: "Để chuyển một số m ở hệ Hexa sang hệ nhị phân ta làm theo cách nào dưới đây?", options: ["Chia m liên tiếp cho 2 rồi viết phần dư ở mỗi bước theo thứ tự ngược lại", "Đổi giá trị số tương ứng ở mỗi ký số của m sang hệ 2 và biểu diễn bằng 4 bit", "Đổi giá trị số tương ứng ở mỗi ký số của m sang hệ 10 và biểu diễn bằng 4 bít", "Chia m liên tiếp cho 2 rồi viết phần nguyên ở mỗi bước theo thứ tự ngược lại"], correctIndex: 1, hint: "Mỗi ký số trong hệ cơ số 16 tương ứng với một cụm đúng 4 bit ở hệ cơ số 2.", explanation: "Khi chuyển từ hệ Hexa sang hệ nhị phân, ta đổi riêng từng ký số Hexa thành cụm 4 bit nhị phân tương ứng rồi ghép liền lại." },
+  { chapter: 2, question: "Để chuyển một số ở hệ nhị phân sang hệ bát phân ta làm theo cách nào dưới đây?", options: ["Nhóm từng 8 bít từ phải sang trái của số nhị phân, sau đó đổi giá trị của 8 bit đó sang hệ Hexa", "Nhóm từng 8 bít từ trái sang phải của số nhị phân, sau đó đổi giá trị của 8 bit đó sang hệ Hexa", "Nhóm từng 3 bít từ phải sang trái của số nhị phân, sau đó đổi giá trị của 3 bit đó sang hệ thập phân", "Nhóm từng 3 bít từ phải sang trái của số nhị phân, sau đó đổi giá trị của 3 bit đó sang hệ nhị phân"], correctIndex: 2, hint: "8 = 2³ nên nhóm 3 bit một từ phải sang trái; giá trị của 3 bit (từ 0 đến 7) giống nhau ở hệ 8 và hệ 10.", explanation: "Ta nhóm từng cụm 3 bit từ phải sang trái rồi đổi giá trị của từng cụm 3 bit đó sang chữ số bát phân (từ 0 đến 7)." },
+  { chapter: 2, question: "Để chuyển một số n ở hệ bát phân sang hệ nhị phân ta làm theo cách nào dưới đây?", options: ["Chia n liên tiếp cho 8 rồi viết phần dư ở mỗi bước theo thứ tự ngược lại", "Đổi giá trị số tương ứng ở mỗi chữ số của n sang hệ 2 và biểu diễn bằng 3 bít", "Đổi giá trị số tương ứng ở mỗi chữ số của n sang hệ 10 và biểu diễn bằng 3 bít", "Chia n liên tiếp cho 2 rồi viết phần nguyên ở mỗi bước theo thứ tự xuôi"], correctIndex: 1, hint: "Mỗi chữ số bát phân (0..7) ứng với một cụm 3 bit nhị phân.", explanation: "Chuyển từng chữ số của số bát phân sang hệ nhị phân và biểu diễn đủ dưới dạng 3 bit rồi ghép nối lại với nhau." },
+  { chapter: 2, question: "Để chuyển một số nguyên dương m ở hệ thập phân sang hệ cơ số b bất kỳ ta thực hiện theo cách nào dưới đây?", options: ["Lấy b chia liên tiếp cho m đến khi thương bằng 0 thì dừng lại, phần dư ở mỗi bước viết theo thứ tự ngược lại", "Lấy b chia liên tiếp cho m đến khi thương bằng 0 thì dừng lại, phần thương ở mỗi bước viết theo thứ tự ngược lại", "Lấy m chia liên tiếp cho b đến khi thương bằng 0 thì dừng lại, phần dư ở mỗi bước viết theo thứ tự ngược lại", "Lấy m chia liên tiếp cho b đến khi thương bằng 0 thì dừng lại, phần thương ở mỗi bước viết theo thứ tự ngược lại"], correctIndex: 2, hint: "Thuật toán chia liên tiếp cho cơ số b và đọc các số dư từ dưới lên trên (thứ tự ngược lại).", explanation: "Lấy số thập phân m chia liên tiếp cho cơ số b cho đến khi thương bằng 0, sau đó lấy các số dư viết theo thứ tự ngược lại." },
+  { chapter: 2, question: "Giả sử một vùng nhớ có độ dài n bit, vùng nhớ đó có thể biểu diễn được bao nhiêu số nhị phân khác nhau?", options: ["n", "2n", "2ⁿ", "n²"], correctIndex: 2, hint: "Mỗi bit có 2 trạng thái (0 hoặc 1), vậy n bit độc lập có 2 × 2 × ... × 2 (n lần) tổ hợp.", explanation: "Với n bit, mỗi bit có 2 khả năng nhận giá trị nên có tất cả 2ⁿ tổ hợp số nhị phân khác nhau." },
+  { chapter: 2, question: "Số thập phân 187₁₀ biểu diễn ở hệ thập lục phân là số nào dưới đây?", options: ["AA", "CC", "BB", "B11"], correctIndex: 2, hint: "187 : 16 = 11 (B) dư 11 (B).", explanation: "187 = 11 × 16 + 11. Vì 11 trong hệ Hexa là B nên 187₁₀ = BB₁₆." },
+  { chapter: 2, question: "Hiệu của 2 số nhị phân 1011 – 0111 là:", options: ["1000", "0110", "1010", "0100"], correctIndex: 3, hint: "1011₂ = 11₁₀, 0111₂ = 7₁₀. Hiệu bằng 11 - 7 = 4 (0100₂).", explanation: "1011₂ (11) - 0111₂ (7) = 0100₂ (4)." },
+  { chapter: 2, question: "Đối với các số 8 bit, không dấu. Hãy cho biết kết quả khi thực hiện phép cộng: 0101 0101 + 0101 0011 = ?", options: ["1100 1000", "1010 0111", "10101 0000", "1010 1000"], correctIndex: 3, hint: "0101 0101₂ = 85₁₀, 0101 0011₂ = 83₁₀. Tổng = 168₁₀ = 128 + 32 + 8.", explanation: "85 + 83 = 168 = 128 + 32 + 8 = 1010 1000₂ (vẫn nằm gọn trong 8 bit không dấu)." },
+  { chapter: 2, question: "Số nhị phân 11011110₂ biểu diễn ở hệ thập lục phân là số nào dưới đây?", options: ["DE", "DF", "CD", "DD"], correctIndex: 0, hint: "Tách làm 2 nhóm 4 bit: 1101 = 13 (D), 1110 = 14 (E).", explanation: "1101₂ = 13₁₀ = D₁₆ và 1110₂ = 14₁₀ = E₁₆, nên 11011110₂ = DE₁₆." },
+  { chapter: 2, question: "Số 110101₂ biểu diễn ở hệ bát phân là số nào dưới đây?", options: ["55", "65", "66", "56"], correctIndex: 1, hint: "Tách thành 2 cụm 3 bit: 110 = 6 và 101 = 5.", explanation: "Nhóm 3 bit từ phải sang trái: 110₂ = 6₈ và 101₂ = 5₈, kết quả là 65₈." },
+  { chapter: 2, question: "Trong hệ đếm bát phân, số 235.64(8) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["157.8125", "165.8125", "157.825", "165.825"], correctIndex: 0, hint: "2×8² + 3×8¹ + 5×8⁰ + 6×8⁻¹ + 4×8⁻² = 128 + 24 + 5 + 0.75 + 0.0625.", explanation: "235.64₈ = 2×64 + 3×8 + 5 + 6/8 + 4/64 = 157 + 0.75 + 0.0625 = 157.8125₁₀." },
+  { chapter: 2, question: "Trong hệ đếm bát phân số 237.64(8) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["157.8125", "159.8125", "157.825", "159.825"], correctIndex: 1, hint: "Lớn hơn 235.64₈ đúng 2 đơn vị ở phần nguyên: 157.8125 + 2.", explanation: "237.64₈ = 2×64 + 3×8 + 7 + 6/8 + 4/64 = 159 + 0.8125 = 159.8125₁₀." },
+  { chapter: 2, question: "Trong hệ đếm bát phân, số 46.04(8) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["39.0625", "37.8125", "38.0625", "83.8125"], correctIndex: 2, hint: "4×8 + 6 + 0/8 + 4/64 = 38 + 1/16.", explanation: "46.04₈ = 4×8 + 6 + 4×8⁻² = 38 + 4/64 = 38.0625₁₀." },
+  { chapter: 2, question: "Trong hệ đếm bát phân, số 23.04(8) tương ứng với giá trị nào trong hệ thập phân dưới đây:", options: ["91.0125", "19.0125", "29.0625", "19.0625"], correctIndex: 3, hint: "2×8 + 3 + 4/64 = 19 + 0.0625.", explanation: "23.04₈ = 2×8 + 3 + 4/64 = 19 + 0.0625 = 19.0625₁₀." },
+  { chapter: 2, question: "Trong hệ đếm thập lục phân, số 34F5(16) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["13557", "15775", "15459", "13267"], correctIndex: 0, hint: "3×16³ + 4×16² + 15×16 + 5 = 3×4096 + 4×256 + 240 + 5.", explanation: "34F5₁₆ = 3×4096 + 4×256 + 15×16 + 5 = 12288 + 1024 + 240 + 5 = 13557₁₀." },
+  { chapter: 2, question: "Trong hệ nhị phân, số 11101.11(2) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["26,75", "29,75", "29,65", "26,65"], correctIndex: 1, hint: "Phần nguyên 11101₂ = 16+8+4+1 = 29; phần thập phân .11₂ = 0,5 + 0,25 = 0,75.", explanation: "11101.11₂ = (16 + 8 + 4 + 1) + (0,5 + 0,25) = 29,75₁₀." },
+  { chapter: 2, question: "Trong hệ nhị phân, số 10101.11(2) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["21,75", "23,75", "21,65", "23,65"], correctIndex: 0, hint: "Phần nguyên 10101₂ = 16 + 4 + 1 = 21; phần thập phân .11₂ = 0,75.", explanation: "10101.11₂ = (16 + 4 + 1) + (0,5 + 0,25) = 21,75₁₀." },
+  { chapter: 2, question: "Trong hệ nhị phân, số 10101.01(2) tương ứng với giá trị nào trong hệ thập phân sau đây?", options: ["23,75", "21,75", "21,25", "23,25"], correctIndex: 2, hint: "10101₂ = 21; phần sau dấu phẩy .01₂ = 0×0,5 + 1×0,25 = 0,25.", explanation: "10101.01₂ = (16 + 4 + 1) + 0,25 = 21,25₁₀." },
+  { chapter: 2, question: "Trong hệ nhị phân, số 11101.01(2) tương ứng với giá trị nào trong hệ thập phân sau đây?", options: ["27,75", "29,75", "27,25", "29,25"], correctIndex: 3, hint: "11101₂ = 29 và .01₂ = 0,25.", explanation: "11101.01₂ = (16 + 8 + 4 + 1) + 0,25 = 29,25₁₀." },
+  { chapter: 2, question: "Trong hệ nhị phân, số 10111.10(2) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["23,5", "23,25", "25,5", "25,25"], correctIndex: 0, hint: "10111₂ = 16 + 4 + 2 + 1 = 23; phần thập phân .10₂ = 0,5.", explanation: "10111.10₂ = (16 + 4 + 2 + 1) + 0,5 = 23,5₁₀." },
+  { chapter: 2, question: "Trong hệ nhị phân số 11001.01(2) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["27,75", "25,25", "27,25", "25,75"], correctIndex: 1, hint: "11001₂ = 16 + 8 + 1 = 25; phần thập phân .01₂ = 0,25.", explanation: "11001.01₂ = (16 + 8 + 1) + 0,25 = 25,25₁₀." },
+  { chapter: 2, question: "Trong hệ nhị phân, số 11011.11(2) tương ứng với giá trị nào trong hệ thập phân dưới đây?", options: ["27,75", "29,75", "25,75", "29,25"], correctIndex: 0, hint: "11011₂ = 16 + 8 + 2 + 1 = 27; phần thập phân .11₂ = 0,75.", explanation: "11011.11₂ = (16 + 8 + 2 + 1) + 0,75 = 27,75₁₀." },
+  { chapter: 2, question: "Số 277(10) tương ứng với giá trị nhị phân nào trong các giá trị dưới đây?", options: ["100001001", "100011011", "100101011", "100010101"], correctIndex: 3, hint: "277 = 256 + 21 = 256 + 16 + 4 + 1 = 2⁸ + 2⁴ + 2² + 2⁰.", explanation: "277₁₀ = 256 + 16 + 4 + 1 = 100010101₂." },
+  { chapter: 2, question: "Số 267(10) tương ứng với giá trị nhị phân nào trong các giá trị dưới đây?", options: ["100001011", "101001011", "100101011", "100101011"], correctIndex: 0, hint: "267 = 256 + 11 = 256 + 8 + 2 + 1.", explanation: "267₁₀ = 256 + 8 + 2 + 1 = 100001011₂." },
+  { chapter: 2, question: "Số 247(10) tương ứng với giá trị nhị phân nào trong các giá trị dưới đây?", options: ["10001011", "11100111", "11110111", "11010111"], correctIndex: 2, hint: "247 = 255 - 8 (tức 8 bit 1 trừ đi bit trọng số 8 = 2³).", explanation: "247₁₀ = 255 - 8 = 11111111₂ - 00001000₂ = 11110111₂." },
+  { chapter: 2, question: "Số 285(10) tương ứng với giá trị nhị phân nào trong các giá trị dưới đây?", options: ["100001011", "100011101", "100101011", "100101001"], correctIndex: 1, hint: "285 = 256 + 29 = 256 + 16 + 8 + 4 + 1.", explanation: "285₁₀ = 256 + 16 + 8 + 4 + 1 = 100011101₂." },
+  { chapter: 2, question: "Tổng hai số nhị phân 1010101 và 1101011 bằng số nhị phân nào trong các số sau?", options: ["11000000", "10100000", "10010000", "10001000"], correctIndex: 0, hint: "1010101₂ = 85₁₀, 1101011₂ = 107₁₀. Tổng = 192₁₀ = 128 + 64.", explanation: "85 + 107 = 192 = 128 + 64 = 11000000₂." },
+  { chapter: 2, question: "Tổng hai số nhị phân 1010101 và 1100011 bằng số nhị phân nào trong các số sau?", options: ["11000000", "10111000", "10011000", "10001000"], correctIndex: 1, hint: "85₁₀ + 99₁₀ = 184₁₀ = 128 + 32 + 16 + 8.", explanation: "1010101₂ (85) + 1100011₂ (99) = 184₁₀ = 10111000₂." },
+  { chapter: 2, question: "Tổng hai số nhị phân 1010101 và 1101001 bằng số nhị phân nào trong các số sau?", options: ["10011000", "10101000", "10111110", "10111010"], correctIndex: 2, hint: "85₁₀ + 105₁₀ = 190₁₀ = 192 - 2.", explanation: "1010101₂ (85) + 1101001₂ (105) = 190₁₀ = 10111110₂." },
+  { chapter: 2, question: "Tổng hai số nhị phân 1011101 và 1101011 bằng số nhị phân nào trong các số sau?", options: ["10011000", "11100000", "11010000", "11001000"], correctIndex: 3, hint: "93₁₀ + 107₁₀ = 200₁₀ = 128 + 64 + 8.", explanation: "1011101₂ (93) + 1101011₂ (107) = 200₁₀ = 11001000₂." },
+  { chapter: 2, question: "Bộ mã ASCII mở rộng gồm bao nhiêu kí tự?", options: ["128", "256", "512", "1024"], correctIndex: 1, hint: "ASCII mở rộng dùng đủ 8 bit (2⁸) để mã hóa.", explanation: "Bộ mã ASCII mở rộng sử dụng 8 bit cho mỗi ký tự nên mã hóa được 2⁸ = 256 ký tự." },
+  { chapter: 2, question: "Bộ mã ASCII chuẩn gồm bao nhiêu kí tự?", options: ["128", "256", "512", "1024"], correctIndex: 0, hint: "ASCII chuẩn dùng 7 bit (2⁷) để mã hóa.", explanation: "Bộ mã ASCII chuẩn sử dụng 7 bit nên gồm 2⁷ = 128 ký tự (từ 0 đến 127)." },
+  { chapter: 2, question: "Mã ASCII của chữ số 0 bằng bao nhiêu?", options: ["25H", "30H", "36H", "40H"], correctIndex: 1, hint: "Ở hệ thập phân là 48₁₀ = 3 × 16 + 0.", explanation: "Ký tự chữ số '0' có mã ASCII thập phân là 48₁₀, đổi sang hệ thập lục phân là 30H." },
+  { chapter: 2, question: "Mã ASCII của ký tự A bằng bao nhiêu?", options: ["65₁₀ và 41(H)", "65₈ và 41(H)", "65(H) và 41₁₀", "56₁₀ và 41(H)"], correctIndex: 0, hint: "65 = 4 × 16 + 1 = 41H.", explanation: "Ký tự chữ in hoa 'A' có mã ASCII là 65₁₀, tương đương 41(H) trong hệ thập lục phân." },
+  { chapter: 2, question: "Mã ASCII của ký tự b bằng bao nhiêu?", options: ["65₁₀ hoặc 41(H)", "98₁₀ hoặc 62(H)", "98(H) hoặc 62₁₀", "89₁₀ hoặc 62(H)"], correctIndex: 1, hint: "'a' là 97₁₀ (61H), vậy 'b' đứng ngay sau là 98₁₀ (62H).", explanation: "Ký tự chữ thường 'b' có mã ASCII là 98₁₀, đổi sang hệ Hexa là 62(H)." },
+  { chapter: 2, question: "Trong hệ đếm thập lục phân (Hexa) số 3CF5(16) tương ứng với giá trị thập phân nào trong các giá trị dưới đây?", options: ["13537", "15725", "15605", "13287"], correctIndex: 2, hint: "3×4096 + 12×256 + 15×16 + 5 = 12288 + 3072 + 240 + 5.", explanation: "3CF5₁₆ = 3×16³ + 12×16² + 15×16¹ + 5×16⁰ = 12288 + 3072 + 240 + 5 = 15605₁₀." },
+  { chapter: 2, question: "Đối với số nguyên có dấu, 8 bit, dùng phương pháp “Dấu và độ lớn”, giá trị biểu diễn số -256₁₀ là:", options: ["1100 1110", "1010 1110", "1100 1100", "Không thể biểu diễn"], correctIndex: 3, hint: "Với 8 bit dấu và độ lớn, 1 bit dành cho dấu nên chỉ còn 7 bit biểu diễn độ lớn (tối đa 2⁷ - 1 = 127).", explanation: "Số nguyên có dấu 8 bit theo phương pháp Dấu và độ lớn chỉ biểu diễn được từ -127 đến +127, nên -256 không thể biểu diễn được." },
+  { chapter: 2, question: "Đối với số nguyên có dấu, 8 bit, dùng phương pháp “Dấu và độ lớn”, giá trị biểu diễn số - 56₁₀ là:", options: ["1110 0000", "1011 1000", "1100 1100", "1011 1100"], correctIndex: 1, hint: "Bit dấu = 1 (số âm), 7 bit độ lớn của 56 = 32 + 16 + 8 = 011 1000.", explanation: "Bit dấu là 1 (âm) và độ lớn 56₁₀ = 011 1000₂. Ghép lại được 1011 1000₂." },
+  { chapter: 2, question: "Đối với số nguyên không dấu, 8 bit, giá trị biểu diễn số thập phân 132₁₀ là:", options: ["1001 0001", "1000 0100", "1000 0111", "Không biểu diễn được"], correctIndex: 1, hint: "132 = 128 + 4 = 2⁷ + 2².", explanation: "132₁₀ = 128 + 4 = 1000 0100₂ (nằm trong dải 0..255 của số không dấu 8 bit)." },
+  { chapter: 2, question: "Đối với số nguyên có dấu, 8 bit, dùng phương pháp “Mã bù 2”, giá trị biểu diễn số - 29 là:", options: ["1000 0000", "1110 0011", "1111 0000", "1000 1111"], correctIndex: 1, hint: "+29 = 0001 1101 -> bù 1 = 1110 0010 -> cộng 1 = 1110 0011.", explanation: "Biểu diễn +29 (8 bit) là 0001 1101. Lấy bù 1 được 1110 0010, cộng thêm 1 thu được mã bù 2 của -29 là 1110 0011." },
+  { chapter: 2, question: "Biểu diễn bằng mã bù 2, 8 bit của số - 67 là:", options: ["1011 1101", "0100 0011", "1011 1100", "1100 1011"], correctIndex: 0, hint: "+67 = 64 + 2 + 1 = 0100 0011 -> bù 1 = 1011 1100 -> cộng 1 = 1011 1101.", explanation: "+67 = 0100 0011₂. Đảo bit được 1011 1100, cộng 1 được mã bù 2 của -67 là 1011 1101." },
+  { chapter: 2, question: "Biểu diễn bằng mã bù 2, 8 bit của số - 76 là:", options: ["1011 1101", "1011 0011", "0100 1100", "1011 0100"], correctIndex: 3, hint: "+76 = 64 + 8 + 4 = 0100 1100 -> bù 1 = 1011 0011 -> cộng 1 = 1011 0100.", explanation: "+76 = 0100 1100₂. Lấy bù 1 được 1011 0011, cộng 1 được mã bù 2 của -76 là 1011 0100." },
+  { chapter: 2, question: "Số nhị phân 1001 0001 là mã bù 2 của số nguyên nào?", options: ["-110", "-111", "-121", "111"], correctIndex: 1, hint: "Bit đầu là 1 (số âm). Đảo bit (0110 1110) rồi cộng 1 -> 0110 1111 = 64 + 32 + 8 + 4 + 2 + 1 = 111.", explanation: "1001 0001 có bit dấu bằng 1 nên là số âm. Lấy bù 2 ngược lại: đảo bit thành 0110 1110, cộng 1 thành 0110 1111₂ = 111₁₀. Vậy số đó là -111." },
+  { chapter: 2, question: "Số nhị phân 1111 1001 là mã bù 2 của số nguyên nào?", options: ["-9", "-7", "-8", "7"], correctIndex: 1, hint: "Đảo bit của 1111 1001 được 0000 0110 (6), cộng 1 được 7 -> mang dấu âm là -7.", explanation: "Đảo bit 1111 1001 -> 0000 0110, cộng 1 -> 0000 0111₂ = 7₁₀. Vì bit cao nhất bằng 1 nên giá trị là -7." },
+  { chapter: 2, question: "Đối với các số 8 bit, không dấu. Hãy cho biết kết quả khi thực hiện phép cộng: 0100 0111 + 0101 1111 = ?", options: ["146", "166", "176", "156"], correctIndex: 1, hint: "0100 0111₂ = 64 + 7 = 71; 0101 1111₂ = 64 + 31 = 95. Tổng = 71 + 95.", explanation: "0100 0111₂ = 71₁₀ và 0101 1111₂ = 95₁₀. Tổng hai số là 71 + 95 = 166." },
+  { chapter: 2, question: "Thực hiện phép cộng hai số nguyên không dấu sau: 71 + 25 cho kết quả ở hệ nhị phân 8 bit là:", options: ["01100000", "01010000", "10100000", "01101000"], correctIndex: 0, hint: "71 + 25 = 96 = 64 + 32 = 2⁶ + 2⁵.", explanation: "71 + 25 = 96₁₀ = 64 + 32 = 01100000₂." },
+  { chapter: 2, question: "Số nhị phân 1101011₂ biểu diễn ở hệ bát phân là số nào dưới đây?", options: ["651", "653", "153", "155"], correctIndex: 2, hint: "Nhóm 3 bit từ phải sang trái: 001 | 101 | 011 -> 1, 5, 3.", explanation: "Thêm hai số 0 vào bên trái để đủ cụm 3 bit: 001₂ = 1, 101₂ = 5, 011₂ = 3 -> 153₈." },
+  { chapter: 2, question: "Số nhị phân 110101100₂ biểu diễn ở hệ thập lục phân là số nào dưới đây?", options: ["D60", "D80", "1CA", "1AC"], correctIndex: 3, hint: "Nhóm 4 bit từ phải sang trái: 0001 | 1010 | 1100 -> 1, 10 (A), 12 (C).", explanation: "Nhóm 4 bit từ phải sang trái: 0001₂ = 1, 1010₂ = 10 (A), 1100₂ = 12 (C) -> 1AC₁₆." },
+  { chapter: 2, question: "Tích hai số nhị phân 1101(2) và 1011(2) bằng số nhị phân nào trong các số sau?", options: ["10000111(2)", "10100111(2)", "10001111(2)", "10010111(2)"], correctIndex: 2, hint: "1101₂ = 13₁₀, 1011₂ = 11₁₀. Tích = 13 × 11 = 143₁₀ = 128 + 15.", explanation: "13 × 11 = 143₁₀ = 128 + 8 + 4 + 2 + 1 = 10001111₂." },
+  { chapter: 2, question: "Trong hệ đếm thập lục phân số 44C5(16) tương ứng với giá trị nào trong hệ thập phân sau đây:", options: ["15577", "15875", "18459", "17605"], correctIndex: 3, hint: "4×4096 + 4×256 + 12×16 + 5 = 16384 + 1024 + 192 + 5.", explanation: "44C5₁₆ = 4×16³ + 4×16² + 12×16 + 5 = 16384 + 1024 + 192 + 5 = 17605₁₀." },
+  { chapter: 2, question: "Đối với số có dấu, 8 bit, xét phép cộng: (-39) + (-42). Phát biểu nào sau đây là đúng:", options: ["Không cho kết quả, vì tràn số", "Không cho kết quả, vì có nhớ ra khỏi bit cao nhất", "Tổng là -81", "Tổng là 81"], correctIndex: 2, hint: "Dải biểu diễn số có dấu 8 bit bù 2 là từ -128 đến +127; tổng -81 vẫn nằm trong dải này.", explanation: "(-39) + (-42) = -81. Vì -81 nằm trong dải biểu diễn của số nguyên có dấu 8 bit (-128 đến +127) nên không bị tràn số và cho tổng đúng là -81." },
+  { chapter: 2, question: "Một vùng nhớ có độ dài n bit thì dải biểu diễn của một số nguyên không dấu trên vùng nhớ đó là?", options: ["0 ÷ 2ⁿ – 1", "0 ÷ 2ⁿ", "0 ÷ 2ⁿ⁻¹", "0 ÷ 2n"], correctIndex: 0, hint: "Giá trị nhỏ nhất là tất cả bit bằng 0 (= 0), lớn nhất là tất cả n bit bằng 1 (= 2ⁿ - 1).", explanation: "Số nguyên không dấu n bit có giá trị nhỏ nhất là 0 và lớn nhất là 2ⁿ - 1 (dải biểu diễn: 0 ÷ 2ⁿ - 1)." },
+  { chapter: 2, question: "Hiệu của hai số nhị phân 10101 - 1011 là số nhị phân nào dưới đây?", options: ["1100", "1001", "1010", "1110"], correctIndex: 2, hint: "10101₂ = 21₁₀, 1011₂ = 11₁₀. Hiệu = 21 - 11 = 10₁₀ = 1010₂.", explanation: "10101₂ (21) - 1011₂ (11) = 10₁₀ = 1010₂." },
+  { chapter: 2, question: "Hiệu của hai số nhị phân 11001000 - 01110110 là số nhị phân nào dưới đây?", options: ["1010010", "1011000", "0111011", "1010001"], correctIndex: 0, hint: "11001000₂ = 200₁₀, 01110110₂ = 118₁₀. Hiệu = 200 - 118 = 82₁₀ = 64 + 16 + 2.", explanation: "200 - 118 = 82₁₀ = 64 + 16 + 2 = 01010010₂ (hay 1010010₂)." },
+  { chapter: 2, question: "Tích của hai số nhị phân 111 và 1110 là số nhị phân nào dưới đây?", options: ["1100011", "1011001", "1100010", "1100001"], correctIndex: 2, hint: "111₂ = 7₁₀, 1110₂ = 14₁₀. Tích = 7 × 14 = 98₁₀ = 64 + 32 + 2.", explanation: "7 × 14 = 98₁₀ = 64 + 32 + 2 = 1100010₂." },
+  { chapter: 2, question: "Tích hai số nhị phân 1101 và 1010 bằng số nhị phân nào trong các số sau?", options: ["10000110", "10000010", "10100110", "10010010"], correctIndex: 1, hint: "1101₂ = 13₁₀, 1010₂ = 10₁₀. Tích = 13 × 10 = 130₁₀ = 128 + 2.", explanation: "13 × 10 = 130₁₀ = 128 + 2 = 10000010₂." },
+  { chapter: 2, question: "Số Hexa 1D(H) biểu diễn ở hệ nhị phân là số nào dưới đây?", options: ["11110", "11101", "111101", "101101"], correctIndex: 1, hint: "1 = 0001, D (13) = 1101 -> ghép lại bỏ số 0 vô nghĩa ở đầu là 11101.", explanation: "1₁₆ = 0001₂ và D₁₆ = 13₁₀ = 1101₂. Ghép lại ta được 00011101₂ = 11101₂." },
+  { chapter: 2, question: "Cho số nguyên có dấu 8 bit: 1110 0011₂ được biểu diễn bằng phương pháp “Dấu và độ lớn”, hỏi giá trị của nó trong hệ thập phân là bao nhiêu?", options: ["99", "98", "-99", "-100"], correctIndex: 2, hint: "Bit đầu là 1 -> dấu âm (-); 7 bit sau là 110 0011₂ = 64 + 32 + 2 + 1 = 99.", explanation: "Bit dấu bằng 1 (âm) và 7 bit độ lớn 110 0011₂ = 99₁₀, nên giá trị của số là -99." },
+  { chapter: 2, question: "Số 9,25₁₀ biểu diễn ở hệ nhị phân là số nào dưới đây?", options: ["1100,11", "1011,01", "1001,01", "1100,01"], correctIndex: 2, hint: "Phần nguyên 9 = 8 + 1 = 1001₂; phần thập phân 0,25 = 1/4 = 2⁻² = ,01₂.", explanation: "9₁₀ = 1001₂ và 0,25₁₀ = 0×2⁻¹ + 1×2⁻² = ,01₂ -> 9,25₁₀ = 1001,01₂." },
+  { chapter: 2, question: "Số 15,75₁₀ biểu diễn ở hệ nhị phân là số nào dưới đây?", options: ["1111,11", "1101,11", "1111,01", "11111,1"], correctIndex: 0, hint: "15 = 1111₂; 0,75 = 0,5 + 0,25 = ,11₂.", explanation: "15₁₀ = 1111₂ và 0,75₁₀ = 1×2⁻¹ + 1×2⁻² = ,11₂ -> 15,75₁₀ = 1111,11₂." },
+  { chapter: 2, question: "Số 63,375₁₀ biểu diễn ở hệ nhị phân là số nào dưới đây?", options: ["11111,011", "111111,011", "1000000,111", "1111101,101"], correctIndex: 1, hint: "63 = 64 - 1 = 111111₂ (6 bit 1); 0,375 = 0,25 + 0,125 = 2⁻² + 2⁻³ = ,011₂.", explanation: "63₁₀ = 111111₂ và 0,375₁₀ = 0,25 + 0,125 = ,011₂ -> 63,375₁₀ = 111111,011₂." },
+  { chapter: 2, question: "Số 124,75₁₀ biểu diễn ở hệ thập lục phân là số nào dưới đây?", options: ["C7,CH", "8C,DH", "7C,CH", "7C,DH"], correctIndex: 2, hint: "124 = 7×16 + 12 (7C); 0,75 × 16 = 12 (C).", explanation: "124 : 16 = 7 dư 12 (C) -> 7CH; phần thập phân 0,75 × 16 = 12 (CH). Kết quả là 7C,CH." },
+  { chapter: 2, question: "Số 245,625₁₀ biểu diễn ở hệ thập lục phân là số nào dưới đây?", options: ["F5,BH", "8F,BH", "5F,AH", "F5,AH"], correctIndex: 3, hint: "245 = 15×16 + 5 (F5); 0,625 × 16 = 10 (A).", explanation: "245 : 16 = 15 (F) dư 5 -> F5H; phần thập phân 0,625 × 16 = 10 (AH). Kết quả là F5,AH." },
+  { chapter: 2, question: "Cho số dấu chấm động biểu diễn ở dạng IEEE 754/85, 32 bit là 419E0000H. Hãy xác định giá trị của số trên ở hệ thập phân?", options: ["19.75", "18.75", "19.74", "19.76"], correctIndex: 0, hint: "419E0000H = 0 | 10000011 (131 -> mũ 131-127=4) | 0011110... -> 1,001111₂ × 2⁴ = 10011,11₂ = 19,75.", explanation: "419E0000H có S = 0 (+), E = 83H = 131 -> số mũ thực e = 131 - 127 = 4, phần định trị 1,001111₂. Giá trị = +1,001111₂ × 2⁴ = 10011,11₂ = 16 + 2 + 1 + 0,5 + 0,25 = 19,75." },
+  { chapter: 2, question: "Cho số dấu chấm động biểu diễn ở dạng IEEE 754/85, 32 bit là C2A0 0000H. Hãy xác định giá trị của số trên ở hệ thập phân?", options: ["101 0000", "-1011 0000", "-101 0000", "-110 0000"], correctIndex: 2, hint: "C2A00000H = 1 (-) | 10000101 (133 -> mũ 133-127=6) | 0100000... -> -1,01₂ × 2⁶ = -101 0000₂ (tức -80₁₀).", explanation: "C2A0 0000H có S = 1 (-), E = 85H = 133 -> số mũ e = 133 - 127 = 6, phần định trị 1,01₂. Giá trị nhị phân là -1,01₂ × 2⁶ = -101 0000₂ (tương đương -80₁₀)." },
+  { chapter: 2, question: "Biểu diễn dạng IEEE 754/85 32 bit của số 78,25 là số nào dưới đây?", options: ["429C8000H", "829D8000H", "392BA000H", "429AC800H"], correctIndex: 0, hint: "78,25 = 1001110,01₂ = 1,00111001₂ × 2⁶ -> S=0, E=127+6=133 (10000101), M=00111001000...", explanation: "78,25₁₀ = 1001110,01₂ = +1,00111001₂ × 2⁶. Ta có S = 0, E = 127 + 6 = 133 (10000101₂), M = 001110010... Ghép 32 bit: 0100 0010 1001 1100 1000 0000 0000 0000₂ = 429C8000H." },
+  { chapter: 2, question: "Biểu diễn dạng IEEE 754/85 32 bit của số -17/32 là số nào dưới đây?", options: ["CE880000H", "BF880000H", "AF890000H", "BF881000H"], correctIndex: 1, hint: "-17/32 = -(16 + 1)/32 = -(1/2 + 1/32) = -0,10001₂ = -1,0001₂ × 2⁻¹ -> S=1, E=126 (01111110), M=0001000...", explanation: "-17/32 = -0,53125 = -0,10001₂ = -1,0001₂ × 2⁻¹. Ta có S = 1, E = 127 - 1 = 126 (01111110₂), M = 0001000... Ghép 32 bit: 1011 1111 1000 1000 0000 0000 0000 0000₂ = BF880000H." }
+]);
+
+/* =========================================================================
+2. TRẠNG THÁI ỨNG DỤNG & BỘ ĐỆM DOM TỐI ƯU 120HZ
+========================================================================= */
+const OPTION_LETTERS = ["A", "B", "C", "D"];
+let questions = BASE_QUESTIONS.slice();
+let isShuffled = false;
+let currentIndex = 0;
+let activeChapterFilter = "all";
+let userSelections = new Array(questions.length).fill(null);
+let submittedStates = new Array(questions.length).fill(false);
+let answerStreaks = new Array(questions.length).fill(0);
+let score = 0;
+let displayedScore = 0;
+let scoreAnimRaf = null;
+let currentStreak = 0;
+let maxStreak = 0;
+let isTransitioning = false;
+let justAnsweredCurrent = false;
+let currentCustomBgUrl = null;
+
+// Cache toàn bộ tham chiếu DOM một lần duy nhất
+const dom = {
+  appBg: document.getElementById("app-bg"),
+  bgFileInput: document.getElementById("bg-file-input"),
+  changeBgBtn: document.getElementById("change-bg-btn"),
+  resetBgBtn: document.getElementById("reset-bg-btn"),
+  shuffleBtn: document.getElementById("shuffle-btn"),
+  headerProgress: document.getElementById("header-progress"),
+  headerScore: document.getElementById("header-score"),
+  headerStreak: document.getElementById("header-streak"),
+  answeredSummary: document.getElementById("answered-summary"),
+  questionNav: document.getElementById("question-nav"),
+  quizContainer: document.getElementById("quiz-container"),
+  summaryContainer: document.getElementById("summary-container"),
+  questionBadge: document.getElementById("question-badge"),
+  chapterBadge: document.getElementById("chapter-badge"),
+  questionText: document.getElementById("question-text"),
+  hintBtn: document.getElementById("hint-btn"),
+  hintBox: document.getElementById("hint-box"),
+  hintText: document.getElementById("hint-text"),
+  optionsList: document.getElementById("options-list"),
+  explanationBox: document.getElementById("explanation-box"),
+  explanationIcon: document.getElementById("explanation-icon"),
+  explanationTitle: document.getElementById("explanation-title"),
+  explanationText: document.getElementById("explanation-text"),
+  prevBtn: document.getElementById("prev-btn"),
+  actionBtn: document.getElementById("action-btn"),
+  actionBtnLabel: document.getElementById("action-btn-label"),
+  nextBtn: document.getElementById("next-btn"),
+  restartBtn: document.getElementById("restart-btn"),
+  reviewBackBtn: document.getElementById("review-back-btn"),
+  openSummaryBtn: document.getElementById("open-summary-btn"),
+  filterButtons: Array.from(document.querySelectorAll(".chapter-filter-btn")),
+  finalCorrect: document.getElementById("final-correct"),
+  finalAccuracy: document.getElementById("final-accuracy"),
+  finalScore: document.getElementById("final-score"),
+  finalStreakNum: document.getElementById("final-streak-num"),
+  statCh2: document.getElementById("stat-ch2"),
+  summaryRank: document.getElementById("summary-rank"),
+  reviewList: document.getElementById("review-list")
+};
+
+const navPillNodes = [];
+let prevHighlightedNavIdx = -1;
+
+/* =========================================================================
+3. TỐI ƯU HÓA TẦN SỐ QUÉT CAO 120HZ (VISIBILITY, DELTA-TIME SCORE, IMAGE COMPRESS)
+========================================================================= */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    document.body.classList.add("animations-paused");
+  } else {
+    document.body.classList.remove("animations-paused");
+  }
+});
+
+function animateScoreCounter(targetScore) {
+  if (scoreAnimRaf !== null) {
+    cancelAnimationFrame(scoreAnimRaf);
+    scoreAnimRaf = null;
+  }
+  const startScore = displayedScore;
+  const diff = targetScore - startScore;
+  if (diff === 0) {
+    dom.headerScore.textContent = String(targetScore);
+    return;
+  }
+  const duration = 260;
+  const startTime = performance.now();
+
+  function tick(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(1, elapsed / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    displayedScore = Math.round(startScore + diff * eased);
+    dom.headerScore.textContent = String(displayedScore);
+    if (t < 1) {
+      scoreAnimRaf = requestAnimationFrame(tick);
+    } else {
+      displayedScore = targetScore;
+      dom.headerScore.textContent = String(targetScore);
+      scoreAnimRaf = null;
+    }
+  }
+  scoreAnimRaf = requestAnimationFrame(tick);
+}
+
+function compressAndApplyBackground(file) {
+  const img = new Image();
+  const rawUrl = URL.createObjectURL(file);
+  img.onload = () => {
+    try {
+      const maxDim = 1920;
+      let w = img.naturalWidth || 1280;
+      let h = img.naturalHeight || 720;
+      if (w > maxDim || h > maxDim) {
+        const scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(rawUrl);
+        if (!blob) return;
+        if (currentCustomBgUrl) {
+          URL.revokeObjectURL(currentCustomBgUrl);
+        }
+        currentCustomBgUrl = URL.createObjectURL(blob);
+        dom.appBg.style.backgroundImage = `url("${currentCustomBgUrl}")`;
+        dom.appBg.classList.add("has-custom-bg");
+        dom.resetBgBtn.classList.remove("hidden");
+      }, "image/jpeg", 0.84);
+    } catch (err) {
+      if (currentCustomBgUrl) URL.revokeObjectURL(currentCustomBgUrl);
+      currentCustomBgUrl = rawUrl;
+      dom.appBg.style.backgroundImage = `url("${rawUrl}")`;
+      dom.appBg.classList.add("has-custom-bg");
+      dom.resetBgBtn.classList.remove("hidden");
+    }
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(rawUrl);
+  };
+  img.src = rawUrl;
+}
+
+dom.changeBgBtn.addEventListener("click", () => {
+  dom.bgFileInput.click();
+});
+
+dom.bgFileInput.addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) {
+    compressAndApplyBackground(file);
+  }
+  e.target.value = "";
+});
+
+dom.resetBgBtn.addEventListener("click", () => {
+  dom.appBg.classList.remove("has-custom-bg");
+  dom.appBg.style.backgroundImage = "";
+  if (currentCustomBgUrl) {
+    URL.revokeObjectURL(currentCustomBgUrl);
+    currentCustomBgUrl = null;
+  }
+  dom.resetBgBtn.classList.add("hidden");
+});
+
+/* =========================================================================
+4. KHỞI TẠO & CẬP NHẬT GIA TĂNG 93 Ô SỐ THỨ TỰ CÂU HỎI
+========================================================================= */
+function buildNavGridOnce() {
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < questions.length; i++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nav-pill";
+    btn.textContent = String(i + 1);
+    btn.style.animationDelay = `${((i % 10) * 0.14).toFixed(2)}s`;
+    btn.dataset.index = String(i);
+    frag.appendChild(btn);
+    navPillNodes.push(btn);
+  }
+  dom.questionNav.appendChild(frag);
+
+  dom.questionNav.addEventListener("click", (e) => {
+    const target = e.target.closest(".nav-pill");
+    if (!target) return;
+    const idx = Number(target.dataset.index);
+    if (!Number.isNaN(idx)) {
+      navigateToQuestion(idx);
+    }
+  });
+}
+
+function updateSingleNavPill(idx) {
+  const btn = navPillNodes[idx];
+  if (!btn) return;
+  const q = questions[idx];
+  const matchesFilter = activeChapterFilter === "all" || q.chapter === Number(activeChapterFilter);
+  btn.classList.toggle("hidden", !matchesFilter);
+
+  const isSubmitted = submittedStates[idx];
+  if (isSubmitted) {
+    const isCorrect = userSelections[idx] === q.correctIndex;
+    const recordedStreak = answerStreaks[idx] || 0;
+    const isBrilliant = isCorrect && recordedStreak > 0 && recordedStreak % 10 === 0;
+    const isGreat = isCorrect && !isBrilliant && recordedStreak > 0 && recordedStreak % 5 === 0;
+    btn.classList.toggle("is-correct", isCorrect);
+    btn.classList.toggle("is-wrong", !isCorrect);
+    btn.classList.toggle("is-great-move", isGreat);
+    btn.classList.toggle("is-brilliant-move", isBrilliant);
+  } else {
+    btn.classList.remove("is-correct", "is-wrong", "is-great-move", "is-brilliant-move");
+  }
+
+  const isCurrent = idx === currentIndex;
+  btn.classList.toggle("is-current", isCurrent);
+}
+
+function refreshAllNavPills() {
+  for (let i = 0; i < questions.length; i++) {
+    updateSingleNavPill(i);
+  }
+  prevHighlightedNavIdx = currentIndex;
+  scrollActiveNavIntoView();
+}
+
+function updateActiveNavHighlight() {
+  if (prevHighlightedNavIdx !== -1 && prevHighlightedNavIdx !== currentIndex) {
+    updateSingleNavPill(prevHighlightedNavIdx);
+  }
+  updateSingleNavPill(currentIndex);
+  prevHighlightedNavIdx = currentIndex;
+  scrollActiveNavIntoView();
+}
+
+function scrollActiveNavIntoView() {
+  const activeBtn = navPillNodes[currentIndex];
+  if (activeBtn && !activeBtn.classList.contains("hidden")) {
+    activeBtn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+  }
+}
+
+/* =========================================================================
+5. LOGIC BỘ LỌC CHƯƠNG, XÁO TRỘN & ĐIỀU HƯỚNG CÂU HỎI
+========================================================================= */
+dom.filterButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const selectedFilter = btn.dataset.filter || "all";
+    if (selectedFilter === activeChapterFilter) return;
+    activeChapterFilter = selectedFilter;
+
+    for (let i = 0; i < dom.filterButtons.length; i++) {
+      dom.filterButtons[i].classList.toggle("filter-tab-active", dom.filterButtons[i] === btn);
+    }
+    refreshAllNavPills();
+
+    if (selectedFilter !== "all") {
+      const targetChapter = Number(selectedFilter);
+      if (questions[currentIndex].chapter !== targetChapter) {
+        const firstInChapter = questions.findIndex((q) => q.chapter === targetChapter);
+        if (firstInChapter !== -1) {
+          navigateToQuestion(firstInChapter);
+        }
+      }
+    }
+  });
+});
+
+dom.shuffleBtn.addEventListener("click", () => {
+  isShuffled = !isShuffled;
+  if (isShuffled) {
+    const arr = BASE_QUESTIONS.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    questions = arr;
+    dom.shuffleBtn.classList.add("is-active");
+  } else {
+    questions = BASE_QUESTIONS.slice();
+    dom.shuffleBtn.classList.remove("is-active");
+  }
+  resetQuizState();
+});
+
+function resetQuizState() {
+  currentIndex = 0;
+  activeChapterFilter = "all";
+  userSelections = new Array(questions.length).fill(null);
+  submittedStates = new Array(questions.length).fill(false);
+  answerStreaks = new Array(questions.length).fill(0);
+  score = 0;
+  displayedScore = 0;
+  currentStreak = 0;
+  maxStreak = 0;
+  justAnsweredCurrent = false;
+
+  for (let i = 0; i < dom.filterButtons.length; i++) {
+    dom.filterButtons[i].classList.toggle("filter-tab-active", dom.filterButtons[i].dataset.filter === "all");
+  }
+
+  dom.summaryContainer.classList.add("hidden");
+  dom.quizContainer.classList.remove("hidden");
+  updateHeaderStats(true);
+  refreshAllNavPills();
+  renderQuestion(true);
+}
+
+function updateHeaderStats(immediateScore = false) {
+  let answeredCount = 0;
+  for (let i = 0; i < submittedStates.length; i++) {
+    if (submittedStates[i]) answeredCount++;
+  }
+  dom.headerProgress.textContent = `${currentIndex + 1}/${questions.length}`;
+  if (immediateScore) {
+    dom.headerScore.textContent = String(score);
+  } else {
+    animateScoreCounter(score);
+  }
+  dom.headerStreak.textContent = String(currentStreak);
+  dom.answeredSummary.textContent = `Đã làm: ${answeredCount}/${questions.length}`;
+}
+
+function navigateToQuestion(targetIndex) {
+  if (isTransitioning || targetIndex === currentIndex || targetIndex < 0 || targetIndex >= questions.length) {
+    return;
+  }
+  isTransitioning = true;
+  const direction = targetIndex > currentIndex ? "forward" : "backward";
+
+  if (!dom.summaryContainer.classList.contains("hidden")) {
+    dom.summaryContainer.classList.add("hidden");
+    dom.quizContainer.classList.remove("hidden");
+    currentIndex = targetIndex;
+    justAnsweredCurrent = false;
+    updateActiveNavHighlight();
+    renderQuestion(true);
+
+    dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right", "anim-slide-in-left", "anim-slide-in-right");
+    void dom.quizContainer.offsetWidth;
+    dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-in-right" : "anim-slide-in-left");
+    isTransitioning = false;
+    return;
+  }
+
+  dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right", "anim-slide-in-left", "anim-slide-in-right");
+  void dom.quizContainer.offsetWidth;
+  dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-out-left" : "anim-slide-out-right");
+
+  window.setTimeout(() => {
+    currentIndex = targetIndex;
+    justAnsweredCurrent = false;
+    updateActiveNavHighlight();
+    renderQuestion(true);
+
+    dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right");
+    void dom.quizContainer.offsetWidth;
+    dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-in-right" : "anim-slide-in-left");
+
+    window.setTimeout(() => {
+      dom.quizContainer.classList.remove("anim-slide-in-right", "anim-slide-in-left");
+      isTransitioning = false;
+    }, 220);
+  }, 150);
+}
+
+/* =========================================================================
+6. HIỂN THỊ CÂU HỎI & 4 THẺ ĐÁP ÁN FLOAT 120HZ
+========================================================================= */
+function createChessMoveIcon(type) {
+  const wrap = document.createElement("span");
+  wrap.className = "move-icon-badge";
+  if (type === "best") {
+    wrap.title = "Best Move (Đáp án đúng)";
+    wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="18" cy="18" r="18" fill="#769656"/>
+      <path d="M18 7.5l3.05 6.18 6.82.99-4.93 4.81 1.16 6.79L18 23.06l-6.1 3.21 1.16-6.79-4.93-4.81 6.82-.99z" fill="#4f6936" transform="translate(0, 1.3)"/>
+      <path d="M18 7.5l3.05 6.18 6.82.99-4.93 4.81 1.16 6.79L18 23.06l-6.1 3.21 1.16-6.79-4.93-4.81 6.82-.99z" fill="#ffffff"/>
+    </svg>`;
+  } else if (type === "brilliant") {
+    wrap.title = "Brilliant Move!! (Chuỗi đúng chia hết cho 10)";
+    wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="18" cy="18" r="18" fill="#1baca6"/>
+      <g fill="#0e6e6a" transform="translate(0, 1.3)">
+        <rect x="11.2" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+        <rect x="11.2" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+        <rect x="20.0" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+        <rect x="20.0" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+      </g>
+      <g fill="#ffffff">
+        <rect x="11.2" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+        <rect x="11.2" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+        <rect x="20.0" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+        <rect x="20.0" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+      </g>
+    </svg>`;
+  } else if (type === "great") {
+    wrap.title = "Great Move! (Chuỗi đúng chia hết cho 5)";
+    wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="18" cy="18" r="18" fill="#6a92b8"/>
+      <g fill="#3f5d7a" transform="translate(0, 1.3)">
+        <rect x="15.3" y="7.5" width="5.4" height="13.5" rx="1.2"/>
+        <rect x="15.3" y="23.2" width="5.4" height="5.3" rx="1.2"/>
+      </g>
+      <g fill="#ffffff">
+        <rect x="15.3" y="7.5" width="5.4" height="13.5" rx="1.2"/>
+        <rect x="15.3" y="23.2" width="5.4" height="5.3" rx="1.2"/>
+      </g>
+    </svg>`;
+  } else {
+    wrap.title = "Blunder (Đáp án sai)";
+    wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="18" cy="18" r="18" fill="#e02828"/>
+      <g fill="#991616" transform="translate(0, 1.2)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="18.5" text-anchor="middle">
+        <text x="18" y="24.5">??</text>
+      </g>
+      <g fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="18.5" text-anchor="middle">
+        <text x="18" y="24.5">??</text>
+      </g>
+    </svg>`;
+  }
+  return wrap;
+}
+
+function renderQuestion(animateEntrance = false) {
+  const q = questions[currentIndex];
+  const isSubmitted = submittedStates[currentIndex];
+  const selectedOption = userSelections[currentIndex];
+  const recordedStreak = answerStreaks[currentIndex] || 0;
+  const isBrilliantMove = isSubmitted && selectedOption === q.correctIndex && recordedStreak > 0 && recordedStreak % 10 === 0;
+  const isGreatMove = isSubmitted && selectedOption === q.correctIndex && !isBrilliantMove && recordedStreak > 0 && recordedStreak % 5 === 0;
+
+  updateHeaderStats(false);
+  dom.questionBadge.textContent = `Câu hỏi ${currentIndex + 1} / ${questions.length}`;
+  dom.chapterBadge.textContent = CHAPTER_LABELS[q.chapter] || `Chương ${q.chapter}`;
+  dom.questionText.textContent = q.question;
+  dom.hintBox.classList.add("hidden");
+  dom.hintText.textContent = q.hint;
+
+  const frag = document.createDocumentFragment();
+  for (let optIdx = 0; optIdx < q.options.length; optIdx++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.disabled = isSubmitted;
+
+    const staggerDelay = (optIdx * 0.26).toFixed(2);
+    let cls = "chess-option ";
+
+    if (animateEntrance && !isSubmitted) {
+      cls += "option-enter ";
+      btn.style.animationDelay = `${(0.04 * (optIdx + 1)).toFixed(2)}s, ${staggerDelay}s`;
+    } else if (!isSubmitted) {
+      btn.style.animationDelay = `${staggerDelay}s`;
+    }
+
+    if (isSubmitted) {
+      if (optIdx === selectedOption) {
+        cls += "selected-floating ";
+      } else {
+        btn.style.animationDelay = `${staggerDelay}s`;
+      }
+
+      if (optIdx === q.correctIndex) {
+        cls += isBrilliantMove ? "correct brilliant-move " : (isGreatMove ? "correct great-move " : "correct ");
+      } else if (optIdx === selectedOption && optIdx !== q.correctIndex) {
+        cls += "wrong ";
+      } else {
+        cls += "is-dimmed ";
+      }
+    }
+
+    btn.className = cls.trim();
+
+    const badge = document.createElement("span");
+    badge.className = "option-badge";
+    badge.style.animationDelay = `${(optIdx * 0.2).toFixed(2)}s`;
+    badge.textContent = OPTION_LETTERS[optIdx];
+
+    const label = document.createElement("span");
+    label.className = "option-label";
+    label.textContent = q.options[optIdx];
+
+    btn.appendChild(badge);
+    btn.appendChild(label);
+
+    if (isSubmitted && optIdx === q.correctIndex) {
+      if (optIdx === selectedOption) {
+        btn.appendChild(createChessMoveIcon(isBrilliantMove ? "brilliant" : (isGreatMove ? "great" : "best")));
+      } else {
+        const checkIcon = document.createElement("span");
+        checkIcon.className = "option-status-icon";
+        checkIcon.textContent = "✓";
+        btn.appendChild(checkIcon);
+      }
+    } else if (isSubmitted && optIdx === selectedOption && optIdx !== q.correctIndex) {
+      btn.appendChild(createChessMoveIcon("blunder"));
+    }
+
+    btn.addEventListener("click", () => handleSelectAndCheck(optIdx));
+    frag.appendChild(btn);
+  }
+
+  dom.optionsList.innerHTML = "";
+  dom.optionsList.appendChild(frag);
+
+  if (isSubmitted) {
+    const isCorrect = selectedOption === q.correctIndex;
+    const moveStateClass = isCorrect
+      ? (isBrilliantMove ? "is-brilliant-move" : (isGreatMove ? "is-great-move" : "is-correct"))
+      : "is-wrong";
+    dom.explanationBox.classList.remove("hidden", "is-correct", "is-wrong", "is-great-move", "is-brilliant-move", "anim-explanation-in");
+    if (justAnsweredCurrent) {
+      void dom.explanationBox.offsetWidth;
+      dom.explanationBox.classList.add("anim-explanation-in");
+    }
+    dom.explanationBox.classList.add(moveStateClass);
+    dom.explanationIcon.className = `exp-icon ${moveStateClass}`;
+    dom.explanationIcon.textContent = isCorrect ? (isBrilliantMove ? "!!" : (isGreatMove ? "!" : "✓")) : "??";
+    dom.explanationTitle.className = `exp-title ${moveStateClass}`;
+    dom.explanationTitle.textContent = isCorrect
+      ? (isBrilliantMove
+          ? `Brilliant Move!! Chuỗi ${recordedStreak} câu đúng liên tiếp!`
+          : (isGreatMove ? `Great Move! Chuỗi ${recordedStreak} câu đúng liên tiếp!` : "Best Move! Chính xác!"))
+      : `Blunder! Chưa chính xác — Đáp án đúng là ${OPTION_LETTERS[q.correctIndex]}.`;
+    dom.explanationText.textContent = q.explanation;
+  } else {
+    dom.explanationBox.classList.add("hidden");
+  }
+
+  dom.prevBtn.disabled = currentIndex === 0;
+  dom.nextBtn.disabled = currentIndex === questions.length - 1;
+
+  const allAnswered = submittedStates.every(Boolean);
+  if (allAnswered) {
+    dom.actionBtnLabel.textContent = "Xem tổng kết điểm số";
+  } else if (currentIndex === questions.length - 1) {
+    dom.actionBtnLabel.textContent = "Tới câu chưa làm";
+  } else {
+    dom.actionBtnLabel.textContent = "Câu tiếp theo";
+  }
+}
+
+function handleSelectAndCheck(optIdx) {
+  if (submittedStates[currentIndex]) return;
+  userSelections[currentIndex] = optIdx;
+  submittedStates[currentIndex] = true;
+  justAnsweredCurrent = true;
+
+  const q = questions[currentIndex];
+  const isCorrect = optIdx === q.correctIndex;
+  if (isCorrect) {
+    score += 100;
+    currentStreak += 1;
+    if (currentStreak > maxStreak) maxStreak = currentStreak;
+    answerStreaks[currentIndex] = currentStreak;
+  } else {
+    currentStreak = 0;
+    answerStreaks[currentIndex] = 0;
+  }
+
+  updateSingleNavPill(currentIndex);
+  renderQuestion(false);
+}
+
+/* =========================================================================
+7. SỰ KIỆN NÚT ĐIỀU HƯỚNG, PHÍM TẮT & MÀN HÌNH TỔNG KẾT
+========================================================================= */
+dom.hintBtn.addEventListener("click", () => {
+  dom.hintBox.classList.toggle("hidden");
+});
+
+dom.prevBtn.addEventListener("click", () => {
+  if (currentIndex > 0) navigateToQuestion(currentIndex - 1);
+});
+
+dom.nextBtn.addEventListener("click", () => {
+  if (currentIndex < questions.length - 1) navigateToQuestion(currentIndex + 1);
+});
+
+dom.actionBtn.addEventListener("click", () => {
+  const allAnswered = submittedStates.every(Boolean);
+  if (allAnswered) {
+    showSummary();
+    return;
+  }
+  if (currentIndex < questions.length - 1) {
+    navigateToQuestion(currentIndex + 1);
+  } else {
+    const firstUnanswered = submittedStates.findIndex((s) => !s);
+    if (firstUnanswered !== -1) {
+      navigateToQuestion(firstUnanswered);
+    } else {
+      showSummary();
+    }
+  }
+});
+
+dom.openSummaryBtn.addEventListener("click", showSummary);
+
+function showSummary() {
+  dom.quizContainer.classList.add("hidden");
+  dom.summaryContainer.classList.remove("hidden");
+
+  let correctCount = 0;
+  let ch2Correct = 0, ch2Total = 0;
+
+  const frag = document.createDocumentFragment();
+  for (let idx = 0; idx < questions.length; idx++) {
+    const q = questions[idx];
+    const isCorrect = submittedStates[idx] && userSelections[idx] === q.correctIndex;
+    if (isCorrect) correctCount++;
+
+    if (q.chapter === 2) {
+      ch2Total++;
+      if (isCorrect) ch2Correct++;
+    }
+
+    const userAnsText =
+      userSelections[idx] !== null
+        ? `${OPTION_LETTERS[userSelections[idx]]}. ${q.options[userSelections[idx]]}`
+        : "Chưa trả lời";
+    const correctAnsText = `${OPTION_LETTERS[q.correctIndex]}. ${q.options[q.correctIndex]}`;
+
+    const row = document.createElement("div");
+    row.className = `review-item ${isCorrect ? "" : "is-wrong"}`;
+    row.dataset.index = String(idx);
+
+    const top = document.createElement("div");
+    top.className = "review-item-top";
+
+    const pQ = document.createElement("p");
+    pQ.className = "review-q-text";
+    pQ.textContent = `[Ch.${q.chapter}] Câu ${idx + 1}: ${q.question}`;
+
+    const badge = document.createElement("span");
+    badge.className = `review-status-pill ${isCorrect ? "is-correct" : "is-wrong"}`;
+    badge.textContent = isCorrect ? "Đúng" : userSelections[idx] === null ? "Bỏ trống" : "Sai";
+
+    top.appendChild(pQ);
+    top.appendChild(badge);
+
+    const pAns = document.createElement("p");
+    pAns.className = "review-ans-text";
+    pAns.textContent = isCorrect
+      ? `Bạn chọn: ${userAnsText}`
+      : `Bạn chọn: ${userAnsText} • Đáp án đúng: ${correctAnsText}`;
+
+    row.appendChild(top);
+    row.appendChild(pAns);
+    frag.appendChild(row);
+  }
+
+  const accuracy = Math.round((correctCount / questions.length) * 100);
+  dom.finalCorrect.textContent = `${correctCount}/${questions.length}`;
+  dom.finalAccuracy.textContent = `${accuracy}%`;
+  dom.finalScore.textContent = String(score);
+  dom.finalStreakNum.textContent = String(maxStreak);
+  dom.statCh2.textContent = `${ch2Correct}/${ch2Total}`;
+
+  if (accuracy === 100) {
+    dom.summaryRank.textContent = "Tuyệt đối! Bạn đã làm chủ hoàn toàn 93 câu Chương 2 - Biểu diễn thông tin trong máy tính.";
+  } else if (accuracy >= 80) {
+    dom.summaryRank.textContent = "Rất xuất sắc! Kiến thức nền tảng Chương 2 về hệ đếm, mã bù & dấu chấm động rất vững.";
+  } else if (accuracy >= 50) {
+    dom.summaryRank.textContent = "Khá tốt! Hãy rà soát lại các câu sai bên dưới để đạt điểm tối đa nhé.";
+  } else {
+    dom.summaryRank.textContent = "Cố gắng lên! Bấm vào từng câu bên dưới để xem giải thích và ôn tập lại nhé.";
+  }
+
+  dom.reviewList.innerHTML = "";
+  dom.reviewList.appendChild(frag);
+}
+
+dom.reviewList.addEventListener("click", (e) => {
+  const item = e.target.closest(".review-item");
+  if (!item) return;
+  const idx = Number(item.dataset.index);
+  if (!Number.isNaN(idx)) {
+    navigateToQuestion(idx);
+  }
+});
+
+dom.reviewBackBtn.addEventListener("click", () => {
+  dom.summaryContainer.classList.add("hidden");
+  dom.quizContainer.classList.remove("hidden");
+  justAnsweredCurrent = false;
+  updateActiveNavHighlight();
+  renderQuestion(true);
+});
+
+dom.restartBtn.addEventListener("click", () => {
+  questions = BASE_QUESTIONS.slice();
+  isShuffled = false;
+  dom.shuffleBtn.classList.remove("is-active");
+  resetQuizState();
+});
+
+// Hỗ trợ phím tắt tốc độ cao (1-4 / A-D chọn đáp án, Mũi tên trái/phải chuyển câu, H bật gợi ý)
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!dom.summaryContainer.classList.contains("hidden")) return;
+  const key = e.key.toLowerCase();
+  if (key === "arrowleft") {
+    e.preventDefault();
+    if (currentIndex > 0) navigateToQuestion(currentIndex - 1);
+  } else if (key === "arrowright") {
+    e.preventDefault();
+    if (currentIndex < questions.length - 1) navigateToQuestion(currentIndex + 1);
+  } else if (key === "h") {
+    dom.hintBox.classList.toggle("hidden");
+  } else if (!submittedStates[currentIndex]) {
+    const map = { "1": 0, "a": 0, "2": 1, "b": 1, "3": 2, "c": 2, "4": 3, "d": 3 };
+    if (Object.prototype.hasOwnProperty.call(map, key)) {
+      handleSelectAndCheck(map[key]);
+    }
+  }
+});
+
+// Khởi chạy ứng dụng ngay lập tức
+buildNavGridOnce();
+resetQuizState();
+</script>
+</body>
+</html>

@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Kiến trúc Máy tính - Chương 4 (50 Câu)</title>
+<style>
+/* =========================================================================
+1. BIẾN THIẾT KẾ & NỀN TẢNG HIỆU NĂNG CAO 120HZ (ZERO EXTERNAL DEPENDENCIES)
+========================================================================= */
+:root {
+--chess-green: #81b64c;
+--chess-green-dark: #5d8a32;
+--chess-green-tint: #a3d165;
+--chess-red: #ca3431;
+--chess-red-dark: #962220;
+--glass-bg: rgba(24, 26, 24, 0.78);
+--glass-header-bg: rgba(18, 20, 18, 0.84);
+--glass-border: rgba(255, 255, 255, 0.14);
+--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+*,
+*::before,
+*::after {
+box-sizing: border-box;
+-webkit-tap-highlight-color: transparent;
+}
+html {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+background-color: #161616;
+color: #ffffff;
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+text-rendering: optimizeSpeed;
+}
+body {
+margin: 0;
+padding: 0;
+min-height: 100vh;
+min-height: 100dvh;
+background-color: #161616;
+color: #ffffff;
+overflow-x: hidden;
+touch-action: manipulation;
+}
+button {
+font-family: inherit;
+color: inherit;
+touch-action: manipulation;
+user-select: none;
+-webkit-user-select: none;
+}
+.hidden {
+display: none !important;
+}
+
+/* =========================================================================
+2. LỚP HÌNH NỀN TĨNH GPU-PROMOTED & KHUNG KÍNH MỜ TÁCH LỚP
+========================================================================= */
+#app-bg-fallback,
+#app-bg,
+#app-bg-overlay {
+position: fixed;
+inset: 0;
+transform: translate3d(0, 0, 0);
+backface-visibility: hidden;
+pointer-events: none;
+}
+#app-bg-fallback {
+z-index: 0;
+background: linear-gradient(180deg, #989894 0%, #7d7e7a 35%, #3c352f 75%, #1d1a17 100%);
+contain: strict;
+}
+#app-bg-fallback svg {
+width: 100%;
+height: 100%;
+display: block;
+}
+#app-bg {
+z-index: 1;
+background-position: center center;
+background-size: cover;
+background-repeat: no-repeat;
+opacity: 0;
+transition: opacity 0.25s ease;
+}
+#app-bg.has-custom-bg {
+opacity: 1;
+}
+#app-bg-overlay {
+z-index: 2;
+background: radial-gradient(circle at top center, rgba(16, 17, 16, 0.22) 0%, rgba(12, 13, 12, 0.56) 100%);
+}
+/* Các khung thẻ lớn đứng yên ổn định, tách layer GPU riêng cho backdrop-filter */
+.chess-glass {
+position: relative;
+background: var(--glass-bg);
+backdrop-filter: blur(10px);
+-webkit-backdrop-filter: blur(10px);
+border: 1px solid var(--glass-border);
+box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+transform: translate3d(0, 0, 0);
+backface-visibility: hidden;
+contain: layout style;
+}
+
+/* =========================================================================
+3. KEYFRAMES GPU-ONLY (CHỈ DÙNG TRANSFORM TRANSLATE3D & OPACITY -> 120HZ)
+========================================================================= */
+@keyframes floatOption120 {
+0%, 100% {
+transform: translate3d(0, 0, 0);
+}
+50% {
+transform: translate3d(0, -3.5px, 0);
+}
+}
+@keyframes floatSelected120 {
+0%, 100% {
+transform: translate3d(0, -2px, 0);
+}
+50% {
+transform: translate3d(0, -6.5px, 0);
+}
+}
+@keyframes optionEnter120 {
+0% {
+opacity: 0;
+transform: translate3d(0, 14px, 0);
+}
+100% {
+opacity: 1;
+transform: translate3d(0, 0, 0);
+}
+}
+@keyframes floatBadge120 {
+0%, 100% {
+transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+}
+50% {
+transform: translate3d(0, -2px, 0) scale3d(1.04, 1.04, 1);
+}
+}
+@keyframes floatStar120 {
+0%, 100% {
+transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+}
+50% {
+transform: translate3d(0, -2.5px, 0) scale3d(1.12, 1.12, 1);
+}
+}
+@keyframes floatFlame120 {
+0%, 100% {
+transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+}
+50% {
+transform: translate3d(0, -2.5px, 0) scale3d(1.14, 1.14, 1);
+}
+}
+@keyframes fadeSlideUp120 {
+0% {
+opacity: 0;
+transform: translate3d(0, 14px, 0);
+}
+100% {
+opacity: 1;
+transform: translate3d(0, 0, 0);
+}
+}
+@keyframes slideOutLeft120 {
+0% {
+opacity: 1;
+transform: translate3d(0, 0, 0);
+}
+100% {
+opacity: 0;
+transform: translate3d(-26px, 0, 0);
+}
+}
+@keyframes slideInRight120 {
+0% {
+opacity: 0;
+transform: translate3d(26px, 0, 0);
+}
+100% {
+opacity: 1;
+transform: translate3d(0, 0, 0);
+}
+}
+@keyframes slideOutRight120 {
+0% {
+opacity: 1;
+transform: translate3d(0, 0, 0);
+}
+100% {
+opacity: 0;
+transform: translate3d(26px, 0, 0);
+}
+}
+@keyframes slideInLeft120 {
+0% {
+opacity: 0;
+transform: translate3d(-26px, 0, 0);
+}
+100% {
+opacity: 1;
+transform: translate3d(0, 0, 0);
+}
+}
+@keyframes pulseCorrect120 {
+0% {
+transform: translate3d(0, -2px, 0) scale3d(1, 1, 1);
+}
+45% {
+transform: translate3d(0, -5px, 0) scale3d(1.022, 1.022, 1);
+}
+100% {
+transform: translate3d(0, -2px, 0) scale3d(1.008, 1.008, 1);
+}
+}
+@keyframes shakeWrong120 {
+0%, 100% {
+transform: translate3d(0, -2px, 0);
+}
+20% {
+transform: translate3d(-7px, -2px, 0);
+}
+40% {
+transform: translate3d(7px, -2px, 0);
+}
+60% {
+transform: translate3d(-4px, -2px, 0);
+}
+80% {
+transform: translate3d(4px, -2px, 0);
+}
+}
+/* Tự động dừng animation trên GPU khi tab ẩn để tiết kiệm pin và giữ mát máy */
+body.animations-paused * {
+animation-play-state: paused !important;
+}
+
+/* =========================================================================
+4. HEADER & THƯƠNG HIỆU (PHONG CÁCH CHESS.COM GLASS)
+========================================================================= */
+.app-shell {
+position: relative;
+z-index: 10;
+min-height: 100vh;
+min-height: 100dvh;
+display: flex;
+flex-direction: column;
+}
+.chess-header-glass {
+position: sticky;
+top: 0;
+z-index: 30;
+background: var(--glass-header-bg);
+backdrop-filter: blur(12px);
+-webkit-backdrop-filter: blur(12px);
+border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+box-shadow: 0 4px 20px rgba(0, 0, 0, 0.36);
+}
+.header-inner {
+max-width: 780px;
+margin: 0 auto;
+padding: 10px 14px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+}
+.brand-group {
+display: flex;
+align-items: center;
+gap: 10px;
+min-width: 0;
+}
+.brand-logo {
+width: 34px;
+height: 34px;
+border-radius: 9px;
+background: linear-gradient(135deg, var(--chess-green) 0%, var(--chess-green-dark) 100%);
+border: 1px solid rgba(255, 255, 255, 0.25);
+display: flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+box-shadow: 0 3px 10px rgba(129, 182, 76, 0.35);
+}
+.brand-text {
+min-width: 0;
+}
+.brand-title-row {
+display: flex;
+align-items: center;
+gap: 7px;
+}
+.brand-title {
+margin: 0;
+font-size: 15px;
+font-weight: 800;
+color: #ffffff;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.brand-badge {
+padding: 2px 7px;
+border-radius: 6px;
+background: rgba(129, 182, 76, 0.26);
+border: 1px solid rgba(129, 182, 76, 0.65);
+color: #c5f095;
+font-size: 11px;
+font-weight: 800;
+flex-shrink: 0;
+}
+.brand-subtitle {
+margin: 1px 0 0;
+font-size: 11.5px;
+color: #d1d5db;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.header-actions {
+display: flex;
+align-items: center;
+gap: 6px;
+flex-shrink: 0;
+}
+.hdr-btn {
+height: 32px;
+padding: 0 9px;
+border-radius: 8px;
+background: rgba(255, 255, 255, 0.1);
+border: 1px solid rgba(255, 255, 255, 0.18);
+color: #f3f4f6;
+font-size: 12px;
+font-weight: 700;
+display: inline-flex;
+align-items: center;
+gap: 5px;
+cursor: pointer;
+transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.hdr-btn:hover {
+background: rgba(255, 255, 255, 0.18);
+border-color: rgba(255, 255, 255, 0.32);
+}
+.hdr-btn:active {
+transform: scale(0.96);
+}
+.hdr-btn.is-active {
+background: rgba(129, 182, 76, 0.34);
+border-color: rgba(129, 182, 76, 0.8);
+color: #d7f7b2;
+}
+.hdr-pill {
+height: 32px;
+padding: 0 9px;
+border-radius: 8px;
+background: rgba(0, 0, 0, 0.45);
+border: 1px solid rgba(255, 255, 255, 0.16);
+display: inline-flex;
+align-items: center;
+gap: 4px;
+font-size: 13px;
+font-weight: 800;
+font-variant-numeric: tabular-nums;
+}
+.score-pill {
+color: #a3d165;
+}
+/* FLOAT CHO NGÔI SAO XANH LÁ & NGỌN LỬA STREAK */
+.score-star-float {
+width: 16px;
+height: 16px;
+color: var(--chess-green);
+filter: drop-shadow(0 0 5px rgba(129, 182, 76, 0.6));
+animation: floatStar120 2.4s ease-in-out infinite;
+will-change: transform;
+backface-visibility: hidden;
+}
+.streak-flame {
+width: 18px;
+height: 18px;
+color: #ff7b1c;
+filter: drop-shadow(0 0 6px rgba(255, 136, 0, 0.7));
+animation: floatFlame120 2.1s ease-in-out infinite;
+will-change: transform;
+backface-visibility: hidden;
+}
+.main-wrap {
+flex: 1;
+width: 100%;
+max-width: 780px;
+margin: 0 auto;
+padding: 16px 14px 32px;
+display: flex;
+flex-direction: column;
+gap: 14px;
+}
+
+/* =========================================================================
+5. BẢNG CHỌN NHANH & LỌC CHƯƠNG
+========================================================================= */
+.nav-panel {
+border-radius: 14px;
+padding: 12px 13px;
+}
+.filter-bar {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+margin-bottom: 10px;
+}
+.filter-tabs {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 6px;
+}
+.chapter-filter-btn {
+padding: 5px 10px;
+border-radius: 8px;
+background: rgba(0, 0, 0, 0.42);
+border: 1px solid rgba(255, 255, 255, 0.16);
+font-size: 11.5px;
+font-weight: 700;
+color: #f3f4f6;
+cursor: pointer;
+transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.chapter-filter-btn:hover {
+background: rgba(255, 255, 255, 0.16);
+}
+.chapter-filter-btn.filter-tab-active {
+background-color: var(--chess-green);
+border-color: var(--chess-green-tint);
+color: #ffffff;
+box-shadow: 0 2px 8px rgba(129, 182, 76, 0.35);
+}
+.summary-status-row {
+display: flex;
+align-items: center;
+gap: 8px;
+margin-left: auto;
+}
+.answered-summary-text {
+font-size: 12px;
+font-weight: 700;
+color: #e5e7eb;
+font-variant-numeric: tabular-nums;
+text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+.open-summary-btn {
+padding: 5px 10px;
+border-radius: 8px;
+background: rgba(129, 182, 76, 0.32);
+border: 1px solid rgba(129, 182, 76, 0.65);
+font-size: 11.5px;
+font-weight: 800;
+color: #c5f095;
+cursor: pointer;
+transition: background-color 0.15s ease;
+}
+.open-summary-btn:hover {
+background: rgba(129, 182, 76, 0.52);
+}
+/* LƯỚI Ô SỐ CÂU HỎI - TỐI ƯU 120HZ VỚI CONTAIN */
+.question-nav-grid {
+display: grid;
+grid-template-columns: repeat(10, minmax(0, 1fr));
+gap: 6px;
+max-height: 152px;
+overflow-y: auto;
+padding: 4px 2px;
+overscroll-behavior: contain;
+contain: layout style;
+}
+.nav-pill {
+height: 31px;
+border-radius: 8px;
+font-size: 12px;
+font-weight: 800;
+font-variant-numeric: tabular-nums;
+border: 1px solid rgba(255, 255, 255, 0.16);
+background: rgba(18, 20, 18, 0.62);
+color: #f3f4f6;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.nav-pill:hover {
+background: rgba(255, 255, 255, 0.2);
+}
+.nav-pill.is-correct {
+background: rgba(129, 182, 76, 0.9);
+border-color: var(--chess-green-tint);
+color: #ffffff;
+}
+.nav-pill.is-wrong {
+background: rgba(202, 52, 49, 0.9);
+border-color: #ff8a87;
+color: #ffffff;
+}
+.nav-pill.is-great-move {
+background: rgba(92, 139, 176, 0.94);
+border-color: #a6cbe8;
+color: #ffffff;
+}
+.nav-pill.is-brilliant-move {
+background: rgba(27, 172, 166, 0.94);
+border-color: #7ee8e3;
+color: #ffffff;
+}
+.nav-pill.is-current {
+box-shadow: 0 0 0 2px #ffffff, 0 4px 10px rgba(0, 0, 0, 0.5);
+z-index: 2;
+}
+
+/* =========================================================================
+6. KHU VỰC CÂU HỎI & CÁC NÚT ĐIỀU HƯỚNG CHESS.COM
+========================================================================= */
+.quiz-section {
+display: flex;
+flex-direction: column;
+gap: 14px;
+will-change: transform, opacity;
+backface-visibility: hidden;
+}
+.anim-slide-out-left { animation: slideOutLeft120 0.16s var(--ease-out-expo) forwards; }
+.anim-slide-in-right { animation: slideInRight120 0.22s var(--ease-out-expo) forwards; }
+.anim-slide-out-right { animation: slideOutRight120 0.16s var(--ease-out-expo) forwards; }
+.anim-slide-in-left { animation: slideInLeft120 0.22s var(--ease-out-expo) forwards; }
+
+.top-nav-bar {
+border-radius: 14px;
+padding: 10px 12px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+}
+.chess-btn-primary {
+padding: 10px 18px;
+border-radius: 10px;
+background: var(--chess-green);
+border: none;
+border-bottom: 3px solid var(--chess-green-dark);
+color: #ffffff;
+font-size: 14px;
+font-weight: 800;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 6px;
+cursor: pointer;
+box-shadow: 0 4px 14px rgba(93, 138, 50, 0.4);
+transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.chess-btn-primary:hover {
+background: #8ec555;
+}
+.chess-btn-primary:active {
+transform: translateY(1px);
+}
+.chess-btn-secondary {
+padding: 9px 14px;
+border-radius: 10px;
+background: rgba(255, 255, 255, 0.1);
+border: 1px solid rgba(255, 255, 255, 0.18);
+color: #f3f4f6;
+font-size: 13.5px;
+font-weight: 700;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 5px;
+cursor: pointer;
+transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.chess-btn-secondary:hover:not(:disabled) {
+background: rgba(255, 255, 255, 0.18);
+}
+.chess-btn-secondary:disabled {
+opacity: 0.4;
+cursor: not-allowed;
+}
+
+/* THẺ CÂU HỎI CHÍNH */
+.question-card {
+border-radius: 16px;
+padding: 18px 20px;
+}
+.question-meta-row {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+margin-bottom: 12px;
+}
+.badges-group {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 8px;
+}
+.q-number-badge {
+display: inline-flex;
+align-items: center;
+padding: 4px 11px;
+border-radius: 8px;
+background: rgba(129, 182, 76, 0.28);
+border: 1px solid rgba(129, 182, 76, 0.7);
+color: #c5f095;
+font-size: 12px;
+font-weight: 800;
+}
+.q-chapter-badge {
+display: inline-flex;
+align-items: center;
+padding: 4px 10px;
+border-radius: 8px;
+background: rgba(0, 0, 0, 0.42);
+border: 1px solid rgba(255, 255, 255, 0.18);
+color: #e5e7eb;
+font-size: 12px;
+font-weight: 600;
+}
+.hint-toggle-btn {
+padding: 6px 11px;
+border-radius: 8px;
+font-size: 12px;
+font-weight: 700;
+color: #fcd34d;
+border-color: rgba(251, 191, 36, 0.35);
+background: rgba(245, 158, 11, 0.16);
+}
+.hint-toggle-btn:hover:not(:disabled) {
+background: rgba(245, 158, 11, 0.28);
+}
+.question-title {
+margin: 0;
+font-size: 18px;
+font-weight: 700;
+line-height: 1.48;
+color: #ffffff;
+white-space: pre-line;
+text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
+}
+.hint-box {
+margin-top: 14px;
+padding: 11px 13px;
+border-radius: 11px;
+background: rgba(245, 158, 11, 0.24);
+border: 1px solid rgba(251, 191, 36, 0.55);
+color: #fef3c7;
+font-size: 13.5px;
+display: flex;
+align-items: flex-start;
+gap: 8px;
+line-height: 1.5;
+animation: fadeSlideUp120 0.2s var(--ease-out-expo);
+}
+
+/* =========================================================================
+7. 4 THẺ ĐÁP ÁN & HUY HIỆU LỰA CHỌN (FLOAT 120HZ GPU-ACCELERATED)
+========================================================================= */
+.options-list {
+display: flex;
+flex-direction: column;
+gap: 10px;
+contain: layout style;
+}
+.chess-option {
+width: 100%;
+text-align: left;
+padding: 14px 16px;
+border-radius: 13px;
+background: rgba(28, 30, 28, 0.82);
+border: 1px solid rgba(255, 255, 255, 0.2);
+border-bottom: 3px solid rgba(0, 0, 0, 0.5);
+color: #ffffff;
+display: flex;
+align-items: center;
+gap: 13px;
+cursor: pointer;
+animation: floatOption120 3.2s ease-in-out infinite;
+will-change: transform;
+backface-visibility: hidden;
+transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+.chess-option.option-enter {
+animation: optionEnter120 0.24s var(--ease-out-expo) both,
+floatOption120 3.2s ease-in-out 0.24s infinite;
+}
+.chess-option:hover:not(:disabled) {
+background: rgba(44, 48, 44, 0.94);
+border-color: rgba(163, 209, 101, 0.65);
+}
+.chess-option:disabled {
+cursor: default;
+}
+.option-badge {
+width: 32px;
+height: 32px;
+border-radius: 9px;
+background: rgba(0, 0, 0, 0.45);
+border: 1px solid rgba(255, 255, 255, 0.22);
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 13.5px;
+font-weight: 800;
+flex-shrink: 0;
+animation: floatBadge120 2.8s ease-in-out infinite;
+will-change: transform;
+transition: background-color 0.16s ease, color 0.16s ease;
+}
+.chess-option:hover:not(:disabled) .option-badge {
+background: var(--chess-green);
+border-color: var(--chess-green-tint);
+color: #ffffff;
+}
+.option-label {
+flex: 1;
+min-width: 0;
+font-size: 15px;
+font-weight: 600;
+line-height: 1.42;
+word-break: break-word;
+}
+.option-status-icon {
+font-size: 18px;
+font-weight: 900;
+color: #ffffff;
+flex-shrink: 0;
+}
+.move-icon-badge {
+width: 28px;
+height: 28px;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+.move-icon-badge svg {
+width: 100%;
+height: 100%;
+display: block;
+}
+.chess-option.is-dimmed {
+opacity: 0.72;
+}
+.chess-option.selected-floating {
+opacity: 1 !important;
+z-index: 4;
+animation: floatSelected120 2.5s ease-in-out infinite !important;
+}
+.chess-option.correct {
+opacity: 1 !important;
+background: rgba(129, 182, 76, 0.94) !important;
+border-color: var(--chess-green-tint) !important;
+border-bottom: 3px solid var(--chess-green-dark) !important;
+box-shadow: 0 8px 22px rgba(93, 138, 50, 0.45);
+}
+.chess-option.correct .option-badge {
+background-color: #ffffff;
+color: var(--chess-green-dark);
+}
+.chess-option.correct.selected-floating {
+animation: pulseCorrect120 0.34s var(--ease-out-expo),
+floatSelected120 2.5s ease-in-out 0.34s infinite !important;
+}
+.chess-option.wrong {
+opacity: 1 !important;
+background: rgba(202, 52, 49, 0.94) !important;
+border-color: #ff8a87 !important;
+border-bottom: 3px solid var(--chess-red-dark) !important;
+box-shadow: 0 8px 22px rgba(150, 34, 32, 0.45);
+}
+.chess-option.wrong .option-badge {
+background-color: #ffffff;
+color: var(--chess-red-dark);
+}
+.chess-option.wrong.selected-floating {
+animation: shakeWrong120 0.36s var(--ease-out-expo),
+floatSelected120 2.5s ease-in-out 0.36s infinite !important;
+}
+
+/* =========================================================================
+BỔ SUNG: PHONG CÁCH GREAT MOVE (STREAK CHIA HẾT CHO 5) & BRILLIANT MOVE (STREAK CHIA HẾT CHO 10)
+========================================================================= */
+.chess-option.great-move {
+opacity: 1 !important;
+background: rgba(92, 139, 176, 0.95) !important;
+border-color: #a6cbe8 !important;
+border-bottom: 3px solid #436b8c !important;
+box-shadow: 0 8px 22px rgba(67, 107, 140, 0.5);
+}
+.chess-option.great-move .option-badge {
+background-color: #ffffff;
+color: #436b8c;
+}
+.chess-option.great-move.selected-floating {
+animation: pulseCorrect120 0.36s var(--ease-out-expo),
+floatSelected120 2.5s ease-in-out 0.36s infinite !important;
+}
+.explanation-box.is-great-move {
+border-left-color: #5c8bb0;
+}
+.exp-icon.is-great-move {
+background-color: #5c8bb0;
+}
+.exp-title.is-great-move {
+color: #a6cbe8;
+}
+
+.chess-option.brilliant-move {
+opacity: 1 !important;
+background: rgba(27, 172, 166, 0.95) !important;
+border-color: #7ee8e3 !important;
+border-bottom: 3px solid #127874 !important;
+box-shadow: 0 8px 22px rgba(18, 120, 116, 0.55);
+}
+.chess-option.brilliant-move .option-badge {
+background-color: #ffffff;
+color: #127874;
+}
+.chess-option.brilliant-move.selected-floating {
+animation: pulseCorrect120 0.36s var(--ease-out-expo),
+floatSelected120 2.5s ease-in-out 0.36s infinite !important;
+}
+.explanation-box.is-brilliant-move {
+border-left-color: #1baca6;
+}
+.exp-icon.is-brilliant-move {
+background-color: #1baca6;
+}
+.exp-title.is-brilliant-move {
+color: #7ee8e3;
+}
+
+/* =========================================================================
+8. HỘP GIẢI THÍCH & MÀN HÌNH TỔNG KẾT
+========================================================================= */
+.explanation-box {
+border-radius: 15px;
+padding: 15px 16px;
+border-left-width: 4px;
+display: flex;
+align-items: flex-start;
+gap: 12px;
+}
+.anim-explanation-in {
+animation: fadeSlideUp120 0.22s var(--ease-out-expo) both;
+}
+.explanation-box.is-correct {
+border-left-color: var(--chess-green);
+}
+.explanation-box.is-wrong {
+border-left-color: var(--chess-red);
+}
+.exp-icon {
+width: 28px;
+height: 28px;
+border-radius: 9999px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-weight: 800;
+font-size: 14px;
+color: #ffffff;
+flex-shrink: 0;
+margin-top: 1px;
+}
+.exp-icon.is-correct { background-color: var(--chess-green); }
+.exp-icon.is-wrong { background-color: var(--chess-red); }
+.exp-title {
+margin: 0 0 4px;
+font-size: 15px;
+font-weight: 800;
+text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+.exp-title.is-correct { color: #b4e380; }
+.exp-title.is-wrong { color: #ff8a87; }
+.exp-text {
+margin: 0;
+font-size: 13.5px;
+line-height: 1.5;
+color: #f3f4f6;
+text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* MÀN HÌNH TỔNG KẾT */
+.summary-section {
+border-radius: 18px;
+padding: 24px 20px;
+text-align: center;
+display: flex;
+flex-direction: column;
+gap: 16px;
+animation: fadeSlideUp120 0.26s var(--ease-out-expo) both;
+}
+.trophy-box {
+width: 68px;
+height: 68px;
+margin: 0 auto;
+border-radius: 18px;
+background: rgba(129, 182, 76, 0.2);
+border: 1px solid rgba(129, 182, 76, 0.55);
+display: flex;
+align-items: center;
+justify-content: center;
+box-shadow: 0 8px 22px rgba(129, 182, 76, 0.28);
+}
+.summary-kicker {
+display: inline-block;
+font-size: 12px;
+font-weight: 800;
+text-transform: uppercase;
+letter-spacing: 0.06em;
+color: #a3d165;
+margin-bottom: 4px;
+}
+.summary-heading {
+margin: 0 0 6px;
+font-size: 22px;
+font-weight: 800;
+color: #ffffff;
+}
+.summary-rank-text {
+margin: 0;
+font-size: 14px;
+color: #e5e7eb;
+line-height: 1.5;
+}
+.stats-grid-3 {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 10px;
+}
+.stat-card {
+padding: 12px 10px;
+border-radius: 12px;
+background: rgba(0, 0, 0, 0.42);
+border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.stat-label {
+font-size: 11.5px;
+font-weight: 700;
+color: #9ca3af;
+margin-bottom: 4px;
+}
+.stat-value {
+font-size: 19px;
+font-weight: 800;
+color: #ffffff;
+font-variant-numeric: tabular-nums;
+}
+.review-block {
+text-align: left;
+}
+.review-heading {
+margin: 0 0 10px;
+font-size: 14px;
+font-weight: 800;
+color: #e5e7eb;
+}
+.review-list {
+max-height: 320px;
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+gap: 8px;
+padding-right: 4px;
+overscroll-behavior: contain;
+}
+.review-item {
+padding: 11px 13px;
+border-radius: 11px;
+background: rgba(18, 20, 18, 0.72);
+border: 1px solid rgba(255, 255, 255, 0.12);
+border-left: 4px solid var(--chess-green);
+cursor: pointer;
+transition: background-color 0.15s ease;
+}
+.review-item:hover {
+background: rgba(38, 42, 38, 0.9);
+}
+.review-item.is-wrong {
+border-left-color: var(--chess-red);
+}
+.review-item-top {
+display: flex;
+align-items: flex-start;
+justify-content: space-between;
+gap: 8px;
+}
+.review-q-text {
+margin: 0;
+font-size: 13px;
+font-weight: 700;
+color: #ffffff;
+line-height: 1.4;
+}
+.review-status-pill {
+font-size: 11px;
+font-weight: 800;
+padding: 2px 7px;
+border-radius: 6px;
+flex-shrink: 0;
+}
+.review-status-pill.is-correct {
+background: rgba(129, 182, 76, 0.3);
+color: #b4e380;
+}
+.review-status-pill.is-wrong {
+background: rgba(202, 52, 49, 0.3);
+color: #ff8a87;
+}
+.review-ans-text {
+margin: 6px 0 0;
+font-size: 12px;
+color: #d1d5db;
+line-height: 1.4;
+}
+.summary-footer-actions {
+display: flex;
+gap: 10px;
+margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+.hide-mobile { display: none !important; }
+.question-nav-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.question-card { padding: 15px 16px; }
+.question-title { font-size: 16px; }
+.option-label { font-size: 14px; }
+.summary-footer-actions { flex-direction: column; }
+.stats-grid-3 { gap: 7px; }
+.stat-value { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+.chess-option, .option-badge, .nav-pill, .score-star-float, .streak-flame {
+animation: none !important;
+}
+}
+</style>
+</head>
+<body>
+<!-- HÌNH NỀN SVG KIẾN TRÚC GÓC PHỐ THE PALACE (NỘI TUYẾN) -->
+<div id="app-bg-fallback" aria-hidden="true">
+<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<rect width="800" height="1200" fill="#9a9a95" />
+<polygon points="120,250 360,190 360,720 120,720" fill="#2c4a4c" />
+<polygon points="360,240 730,290 730,720 360,720" fill="#3a5d5e" />
+<g stroke="#6b9394" stroke-width="1.5" opacity="0.55">
+<line x1="160" y1="240" x2="160" y2="700" />
+<line x1="210" y1="228" x2="210" y2="700" />
+<line x1="260" y1="215" x2="260" y2="700" />
+<line x1="310" y1="203" x2="310" y2="700" />
+<line x1="420" y1="248" x2="420" y2="700" />
+<line x1="490" y1="258" x2="490" y2="700" />
+<line x1="560" y1="268" x2="560" y2="700" />
+<line x1="630" y1="278" x2="630" y2="700" />
+<line x1="120" y1="340" x2="360" y2="300" />
+<line x1="120" y1="440" x2="360" y2="415" />
+<line x1="120" y1="540" x2="360" y2="530" />
+<line x1="360" y1="330" x2="730" y2="365" />
+<line x1="360" y1="430" x2="730" y2="455" />
+<line x1="360" y1="530" x2="730" y2="545" />
+</g>
+<rect x="0" y="680" width="800" height="520" fill="#26221e" />
+<rect x="260" y="620" width="230" height="170" fill="#3d352e" />
+<rect x="285" y="645" width="180" height="90" fill="#e8b878" opacity="0.88" />
+<rect x="0" y="880" width="800" height="320" fill="#171513" />
+</svg>
+</div>
+<div id="app-bg"></div>
+<div id="app-bg-overlay"></div>
+<input type="file" id="bg-file-input" accept="image/*" class="hidden" />
+
+<div class="app-shell">
+<!-- THANH TIÊU ĐỀ TRÊN CÙNG -->
+<header class="chess-header-glass">
+<div class="header-inner">
+<div class="brand-group">
+<div class="brand-logo" aria-hidden="true">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
+<path d="M9 2h6v2h2v2h3v2h-3v2h3v2h-3v2h3v2h-3v2h-2v2H9v-2H7v-2H4v-2h3v-2H4v-2h3V8H4V6h3V4h2V2zm1 5v10h4V7h-4z"/>
+</svg>
+</div>
+<div class="brand-text">
+<div class="brand-title-row">
+<h1 id="quiz-main-title" class="brand-title">Kiến trúc Máy tính - Chương 4</h1>
+<span id="quiz-total-badge" class="brand-badge hide-mobile">50 Câu</span>
+</div>
+<p id="quiz-subtitle" class="brand-subtitle">Chương 4: Hệ thống nhớ (Bộ nhớ máy tính)</p>
+</div>
+</div>
+<div class="header-actions">
+<button id="shuffle-btn" type="button" class="hdr-btn" title="Xáo trộn thứ tự câu hỏi">
+<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+</svg>
+<span class="hide-mobile">Xáo trộn</span>
+</button>
+<button id="change-bg-btn" type="button" class="hdr-btn" title="Đổi ảnh nền từ thiết bị">
+<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+</svg>
+<span class="hide-mobile">Đổi nền</span>
+</button>
+<button id="reset-bg-btn" type="button" class="hdr-btn hidden" title="Khôi phục nền mặc định">
+<span>Mặc định</span>
+</button>
+<div class="hdr-pill">
+<span id="header-progress">1/50</span>
+</div>
+<div class="hdr-pill score-pill" title="Điểm tích lũy">
+<svg class="score-star-float" viewBox="0 0 20 20" fill="currentColor">
+<path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+</svg>
+<span id="header-score">0</span>
+</div>
+<div class="hdr-pill" title="Chuỗi trả lời đúng liên tiếp">
+<svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor">
+<path d="M13.5 2.2c.3 2.4-.7 4.4-2.1 5.9-1.2 1.3-2.4 2.5-2.4 4.4 0 1.5 1.1 2.7 2.6 2.7 1.8 0 2.9-1.5 2.7-3.3 2.2 1.2 3.7 3.5 3.7 6.1 0 3.9-3.1 7-7 7s-7-3.1-7-7c0-3.2 2-6 4.5-8.5 1.8-1.8 3.6-3.7 5-7.3z"/>
+</svg>
+<span id="header-streak">0</span>
+</div>
+</div>
+</div>
+</header>
+
+<!-- NỘI DUNG CHÍNH -->
+<main class="main-wrap">
+<!-- BẢNG LỌC CHƯƠNG & CHỌN NHANH SỐ CÂU -->
+<div class="chess-glass nav-panel">
+<div class="filter-bar">
+<div class="filter-tabs">
+<button type="button" data-filter="all" class="chapter-filter-btn filter-tab-active">Tất cả (50)</button>
+<button type="button" data-filter="4" class="chapter-filter-btn">Chương 4 (50)</button>
+</div>
+<div class="summary-status-row">
+<span id="answered-summary" class="answered-summary-text">Đã làm: 0/50</span>
+<button id="open-summary-btn" type="button" class="open-summary-btn">Xem tổng kết</button>
+</div>
+</div>
+<div id="question-nav" class="question-nav-grid" role="navigation" aria-label="Chọn nhanh câu hỏi"></div>
+</div>
+
+<!-- KHU VỰC CÂU HỎI ĐANG LÀM -->
+<section id="quiz-container" class="quiz-section">
+<!-- THANH ĐIỀU HƯỚNG NẰM NGAY PHÍA TRÊN THẺ CÂU HỎI -->
+<div class="chess-glass top-nav-bar">
+<button id="prev-btn" type="button" class="chess-btn-secondary">
+<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+</svg>
+<span>Câu trước</span>
+</button>
+<button id="action-btn" type="button" class="chess-btn-primary">
+<span id="action-btn-label">Câu tiếp theo</span>
+<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+</svg>
+</button>
+<button id="next-btn" type="button" class="chess-btn-secondary">
+<span>Sau</span>
+<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+</svg>
+</button>
+</div>
+
+<!-- THẺ CÂU HỎI -->
+<div class="chess-glass question-card">
+<div class="question-meta-row">
+<div class="badges-group">
+<span id="question-badge" class="q-number-badge">Câu hỏi 1 / 50</span>
+<span id="chapter-badge" class="q-chapter-badge">Chương 4: Hệ thống nhớ (Bộ nhớ máy tính)</span>
+</div>
+<button id="hint-btn" type="button" class="chess-btn-secondary hint-toggle-btn" title="Phím tắt: H">
+<span>Gợi ý</span>
+</button>
+</div>
+<h2 id="question-text" class="question-title"></h2>
+<div id="hint-box" class="hint-box hidden">
+<span>💡</span>
+<span id="hint-text"></span>
+</div>
+</div>
+
+<!-- DANH SÁCH 4 PHƯƠNG ÁN TRẢ LỜI A, B, C, D (FLOAT 120HZ) -->
+<div id="options-list" class="options-list"></div>
+
+<!-- HỘP GIẢI THÍCH CHI TIẾT -->
+<div id="explanation-box" class="chess-glass explanation-box hidden">
+<div id="explanation-icon" class="exp-icon">✓</div>
+<div style="flex:1;min-width:0;">
+<h3 id="explanation-title" class="exp-title">Chính xác!</h3>
+<p id="explanation-text" class="exp-text"></p>
+</div>
+</div>
+</section>
+
+<!-- MÀN HÌNH TỔNG KẾT ĐIỂM SỐ CUỐI BÀI -->
+<section id="summary-container" class="chess-glass summary-section hidden">
+<div class="trophy-box">
+<svg width="42" height="42" viewBox="0 0 24 24" fill="#95c85f">
+<path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+</svg>
+</div>
+<div>
+<span class="summary-kicker">Hoàn thành bài kiểm tra 50 câu</span>
+<h2 id="summary-title" class="summary-heading">Kết quả Chương 4 - Hệ thống nhớ</h2>
+<p id="summary-rank" class="summary-rank-text">Xuất sắc! Bạn nắm rất vững kiến thức Chương 4.</p>
+</div>
+<div class="stats-grid-3">
+<div class="stat-card">
+<div class="stat-label">Số câu đúng</div>
+<div id="final-correct" class="stat-value" style="color:#95c85f;">0/50</div>
+</div>
+<div class="stat-card">
+<div class="stat-label">Tỷ lệ chính xác</div>
+<div id="final-accuracy" class="stat-value">0%</div>
+</div>
+<div class="stat-card">
+<div class="stat-label">Điểm / Max Streak</div>
+<div class="stat-value" style="font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px;">
+<span id="final-score">0</span>
+<span style="color:#9ca3af;font-size:12px;">/</span>
+<span>🔥<span id="final-streak-num" style="color:#ff8b2c;">0</span></span>
+</div>
+</div>
+</div>
+<div class="stat-card" style="padding:10px 12px;">
+<div class="stat-label">Chương 4 (50)</div>
+<div id="stat-ch4" class="stat-value" style="font-size:16px;color:#c5f095;">0/50</div>
+</div>
+<div class="review-block">
+<h3 class="review-heading">Chi tiết 50 câu hỏi (Bấm vào câu bất kỳ để xem lại)</h3>
+<div id="review-list" class="review-list"></div>
+</div>
+<div class="summary-footer-actions">
+<button id="review-back-btn" type="button" class="chess-btn-secondary" style="flex:1;padding:12px 16px;">
+Xem lại câu hỏi
+</button>
+<button id="restart-btn" type="button" class="chess-btn-primary" style="flex:1;padding:12px 18px;">
+Làm lại bài thi
+</button>
+</div>
+</section>
+</main>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+1. DỮ LIỆU 50 CÂU HỎI CHƯƠNG 4: HỆ THỐNG NHỚ (BỘ NHỚ MÁY TÍNH)
+========================================================================= */
+const CHAPTER_LABELS = Object.freeze({
+4: "Chương 4: Hệ thống nhớ (Bộ nhớ máy tính)"
+});
+
+const BASE_QUESTIONS = Object.freeze([
+{ chapter: 4, question: "Trong phân cấp bộ nhớ của máy tính, thứ tự các cấp bộ nhớ có tốc độ truy xuất giảm dần từ nhanh nhất đến chậm nhất là:", options: ["Thanh ghi -> Bộ nhớ đệm (Cache) -> Bộ nhớ chính (RAM) -> Bộ nhớ ngoài", "Bộ nhớ đệm (Cache) -> Thanh ghi -> Bộ nhớ chính (RAM) -> Bộ nhớ ngoài", "Thanh ghi -> Bộ nhớ chính (RAM) -> Bộ nhớ đệm (Cache) -> Bộ nhớ ngoài", "Bộ nhớ chính (RAM) -> Thanh ghi -> Bộ nhớ đệm (Cache) -> Bộ nhớ ngoài"], correctIndex: 0, hint: "Tốc độ nhanh nhất nằm ngay bên trong lõi CPU, sau đó đến bộ nhớ đệm, bộ nhớ bán dẫn chính và chậm nhất là ổ đĩa lưu trữ ngoài.", explanation: "Trong tháp phân cấp bộ nhớ, tốc độ giảm dần từ đỉnh xuống đáy: Thanh ghi (Registers) -> Bộ nhớ đệm (Cache) -> Bộ nhớ chính (RAM) -> Bộ nhớ ngoài (SSD/HDD)." },
+{ chapter: 4, question: "Trong phân cấp bộ nhớ của máy tính, khi đi từ trên xuống dưới (từ thanh ghi xuống bộ nhớ ngoài), quy luật biến đổi nào sau đây là đúng?", options: ["Dung lượng tăng dần, tốc độ tăng dần, giá thành trên mỗi bit giảm dần", "Dung lượng tăng dần, tốc độ giảm dần, giá thành trên mỗi bit giảm dần", "Dung lượng giảm dần, tốc độ giảm dần, giá thành trên mỗi bit tăng dần", "Dung lượng tăng dần, tốc độ giảm dần, giá thành trên mỗi bit tăng dần"], correctIndex: 1, hint: "Ổ cứng có dung lượng hàng TB nhưng chậm và rẻ trên mỗi byte hơn nhiều so với thanh ghi hay Cache.", explanation: "Khi đi từ thanh ghi xuống bộ nhớ ngoài: dung lượng nhớ tăng lên, tốc độ truy xuất giảm đi và chi phí trên mỗi bit lưu trữ giảm xuống." },
+{ chapter: 4, question: "Bộ nhớ trong (bộ nhớ chính) của máy tính bao gồm các loại bộ nhớ nào?", options: ["RAM và ổ đĩa cứng", "ROM và RAM", "Cache và đĩa quang", "ROM và USB"], correctIndex: 1, hint: "Hai loại bộ nhớ bán dẫn gắn trực tiếp trên bo mạch chủ và giao tiếp trực tiếp với CPU.", explanation: "Bộ nhớ trong (Main Memory) của máy tính gồm hai thành phần chính là ROM (bộ nhớ chỉ đọc) và RAM (bộ nhớ truy cập ngẫu nhiên)." },
+{ chapter: 4, question: "Đặc điểm cơ bản của bộ nhớ RAM (Random Access Memory) là gì?", options: ["Chỉ cho phép đọc dữ liệu và không mất dữ liệu khi mất điện", "Cho phép đọc và ghi dữ liệu nhưng sẽ mất toàn bộ nội dung khi ngừng cấp nguồn điện", "Lưu trữ chương trình khởi động BIOS cố định của nhà sản xuất", "Có tốc độ truy xuất chậm hơn ổ cứng SSD"], correctIndex: 1, hint: "RAM là bộ nhớ khả biến (volatile) dùng để lưu chương trình và dữ liệu đang thực thi.", explanation: "RAM là bộ nhớ đọc/ghi ngẫu nhiên có tính khả biến: dữ liệu có thể đọc và ghi nhanh nhưng sẽ bị xóa sạch khi tắt nguồn điện." },
+{ chapter: 4, question: "Phần tử nhớ cơ bản của bộ nhớ RAM tĩnh (SRAM) được chế tạo từ linh kiện nào?", options: ["Các tụ điện (Capacitor)", "Các mạch lật Flip-Flop (dùng các transistor)", "Các đĩa từ tính phủ oxit sắt", "Các cổng quang học laser"], correctIndex: 1, hint: "Static RAM giữ trạng thái bit ổn định chừng nào còn cấp điện mà không cần nạp lại (refresh).", explanation: "Mỗi ô nhớ 1 bit của SRAM được cấu tạo từ một mạch lật Flip-Flop gồm nhiều transistor (thường là 4 hoặc 6 transistor), nên giữ được dữ liệu mà không cần làm tươi." },
+{ chapter: 4, question: "Phần tử nhớ cơ bản của bộ nhớ RAM động (DRAM) lưu trữ thông tin dựa trên nguyên lý nào?", options: ["Trạng thái đóng/mở của mạch lật Flip-Flop", "Điện tích tích trữ trên các tụ điện cực nhỏ", "Từ trường vĩnh cửu trên bề mặt đĩa", "Chùm tia điện tử quét trên màn hình"], correctIndex: 1, hint: "Vì tụ điện bị rò rỉ điện tích theo thời gian nên loại RAM này cần chu kỳ làm tươi (refresh) liên tục.", explanation: "DRAM lưu trữ mỗi bit dữ liệu dưới dạng trạng thái nạp hay phóng điện của một tụ điện cực nhỏ kết hợp với một transistor chuyển mạch." },
+{ chapter: 4, question: "Tại sao bộ nhớ DRAM bắt buộc phải được làm tươi (refresh) định kỳ?", options: ["Để tăng dung lượng lưu trữ của chip nhớ", "Vì điện tích trên các tụ điện lưu trữ bit bị rò rỉ và mất dần theo thời gian", "Để chuyển đổi dữ liệu từ hệ nhị phân sang hệ thập phân", "Vì CPU yêu cầu xóa toàn bộ dữ liệu sau mỗi chu kỳ xung nhịp"], correctIndex: 1, hint: "Tụ điện không thể giữ điện tích mãi mãi ngay cả khi vẫn đang cắm nguồn.", explanation: "Do các tụ điện trong DRAM bị phóng điện (rò rỉ điện tích) theo thời gian, mạch điều khiển phải đọc và nạp lại điện tích định kỳ (vài mili giây một lần) để bảo toàn dữ liệu." },
+{ chapter: 4, question: "Khi so sánh giữa SRAM và DRAM, phát biểu nào sau đây là đúng?", options: ["SRAM có tốc độ chậm hơn DRAM nhưng rẻ hơn DRAM", "DRAM có mật độ tích hợp cao hơn, giá thành rẻ hơn nhưng tốc độ chậm hơn SRAM", "SRAM thường được dùng làm bộ nhớ chính dung lượng lớn còn DRAM dùng làm Cache", "Cả SRAM và DRAM đều cần mạch làm tươi định kỳ"], correctIndex: 1, hint: "Mỗi bit DRAM chỉ cần 1 transistor + 1 tụ điện, còn SRAM cần 6 transistor.", explanation: "DRAM có cấu trúc đơn giản hơn nên mật độ tích hợp cao, giá rẻ và dùng làm RAM chính; trong khi SRAM nhanh hơn nhiều nên được dùng làm bộ nhớ đệm Cache." },
+{ chapter: 4, question: "Bộ nhớ đệm (Cache) trong CPU thường được chế tạo từ loại công nghệ bộ nhớ nào?", options: ["DRAM", "SRAM", "ROM", "Flash NAND"], correctIndex: 1, hint: "Cần tốc độ truy xuất cực nhanh để theo kịp tốc độ xử lý của nhân CPU.", explanation: "Bộ nhớ Cache được chế tạo bằng công nghệ SRAM (RAM tĩnh) vì có tốc độ truy xuất rất cao và không mất thời gian chờ làm tươi." },
+{ chapter: 4, question: "Đặc điểm chung của bộ nhớ ROM (Read Only Memory) là gì?", options: ["Bị mất toàn bộ dữ liệu khi tắt nguồn máy tính", "Không bị mất dữ liệu khi mất nguồn điện và thường dùng để lưu chương trình hệ thống cơ bản", "Cho phép CPU ghi dữ liệu liên tục với tốc độ ngang thanh ghi", "Chỉ dùng để lưu trữ tệp tin video và âm thanh của người dùng"], correctIndex: 1, hint: "ROM là bộ nhớ bất khả biến (non-volatile), chứa BIOS/UEFI khởi động máy.", explanation: "ROM là bộ nhớ không khả biến (giữ nguyên dữ liệu khi mất điện), thường lưu các chương trình khởi động và điều khiển phần cứng cấp thấp như BIOS." },
+{ chapter: 4, question: "Loại bộ nhớ ROM nào cho phép xóa dữ liệu bằng cách chiếu tia cực tím (UV) qua cửa sổ thạch anh trên vỏ chip?", options: ["PROM", "EPROM", "EEPROM", "Mask ROM"], correctIndex: 1, hint: "Erasable Programmable Read-Only Memory.", explanation: "EPROM (Erasable Programmable ROM) có một cửa sổ thạch anh trong suốt trên lưng chip để chiếu tia cực tím (UV) xóa toàn bộ nội dung trước khi nạp lại." },
+{ chapter: 4, question: "Loại bộ nhớ ROM nào có thể xóa và lập trình lại bằng tín hiệu điện ngay trên mạch mà không cần tháo chip ra chiếu tia cực tím?", options: ["Mask ROM", "PROM", "EPROM", "EEPROM"], correctIndex: 3, hint: "Electrically Erasable Programmable Read-Only Memory.", explanation: "EEPROM (Electrically Erasable Programmable ROM) cho phép xóa và ghi lại từng byte dữ liệu bằng xung điện trực tiếp." },
+{ chapter: 4, question: "Bộ nhớ Flash (dùng trong USB, thẻ nhớ, ổ cứng SSD) được phát triển dựa trên nguyên lý của loại bộ nhớ nào?", options: ["SRAM", "DRAM", "EEPROM", "Đĩa từ"], correctIndex: 2, hint: "Xóa và ghi bằng điện nhưng thực hiện theo từng khối (block) để đạt tốc độ cao và mật độ lớn.", explanation: "Bộ nhớ Flash là một biến thể cải tiến của EEPROM, cho phép xóa và ghi dữ liệu bằng điện theo từng khối (block) rất nhanh." },
+{ chapter: 4, question: "Chương trình BIOS (Basic Input/Output System) của máy tính thường được lưu trữ trong bộ nhớ nào?", options: ["Thanh ghi của CPU", "Bộ nhớ ROM / Flash ROM trên bo mạch chủ", "Bộ nhớ RAM chính", "Bộ nhớ đệm Cache L1"], correctIndex: 1, hint: "Chương trình này phải tồn tại sẵn ngay khi bật nguồn để kiểm tra phần cứng và nạp hệ điều hành.", explanation: "BIOS/UEFI được lưu trữ trong chip ROM (ngày nay là Flash ROM) gắn trên bo mạch chủ để không bị mất khi tắt máy." },
+{ chapter: 4, question: "Hiện tượng \"thắt cổ chai\" (bottleneck) giữa CPU và bộ nhớ chính xảy ra do nguyên nhân nào?", options: ["Dung lượng ổ cứng quá lớn so với RAM", "Tốc độ xử lý của CPU tăng nhanh hơn nhiều so với tốc độ truy xuất của bộ nhớ chính DRAM", "Bus địa chỉ có quá nhiều đường dây", "Bộ nhớ ROM không cho phép CPU đọc dữ liệu"], correctIndex: 1, hint: "CPU thường xuyên phải chèn các chu kỳ chờ (wait states) để đợi RAM cung cấp lệnh và dữ liệu.", explanation: "Tốc độ phát triển của CPU nhanh hơn rất nhiều so với tốc độ truy xuất của DRAM, gây ra độ trễ chờ đợi gọi là nút thắt cổ chai bộ nhớ." },
+{ chapter: 4, question: "Giải pháp kiến trúc quan trọng nhất được sử dụng để khắc phục sự chênh lệch tốc độ giữa CPU và bộ nhớ chính là gì?", options: ["Tăng dung lượng ổ đĩa mềm", "Sử dụng bộ nhớ đệm (Cache) tốc độ cao nằm giữa CPU và bộ nhớ chính", "Giảm tần số xung nhịp của CPU xuống bằng tốc độ RAM", "Thay thế toàn bộ RAM bằng đĩa quang"], correctIndex: 1, hint: "Đặt một tầng bộ nhớ trung gian cực nhanh chứa các dữ liệu CPU sắp dùng.", explanation: "Việc đưa bộ nhớ đệm Cache (SRAM) tốc độ cao vào giữa CPU và bộ nhớ chính giúp giảm đáng kể thời gian chờ truy xuất dữ liệu." },
+{ chapter: 4, question: "Nguyên lý cục bộ (Locality of Reference) làm cơ sở cho hoạt động của bộ nhớ Cache gồm hai khía cạnh nào?", options: ["Cục bộ về thời gian và cục bộ về không gian", "Cục bộ về phần cứng và cục bộ về phần mềm", "Cục bộ về địa chỉ và cục bộ về điều khiển", "Cục bộ về dung lượng và cục bộ về điện áp"], correctIndex: 0, hint: "Temporal locality và Spatial locality.", explanation: "Nguyên lý cục bộ gồm: Cục bộ về thời gian (dữ liệu vừa truy xuất có khả năng sớm được truy xuất lại) và Cục bộ về không gian (các ô nhớ lân cận có khả năng sớm được truy xuất)." },
+{ chapter: 4, question: "Phát biểu nào sau đây mô tả đúng nguyên lý cục bộ về thời gian (Temporal Locality)?", options: ["Nếu một ô nhớ đang được truy xuất thì các ô nhớ có địa chỉ kế tiếp nó cũng sẽ sớm được truy xuất", "Nếu một ô nhớ đang được truy xuất thì bản thân ô nhớ đó có xu hướng sẽ được truy xuất lại trong tương lai gần", "Dữ liệu trong Cache chỉ tồn tại trong một khoảng thời gian cố định rồi tự xóa", "CPU luôn truy xuất bộ nhớ theo thứ tự thời gian thực"], correctIndex: 1, hint: "Ví dụ biến đếm hoặc các câu lệnh bên trong một vòng lặp được gọi đi gọi lại nhiều lần.", explanation: "Cục bộ về thời gian khẳng định một mục thông tin vừa được truy xuất thì nhiều khả năng sẽ được truy xuất lại ngay sau đó (như trong các vòng lặp)." },
+{ chapter: 4, question: "Phát biểu nào sau đây mô tả đúng nguyên lý cục bộ về không gian (Spatial Locality)?", options: ["Các lệnh thực thi tuần tự hoặc các phần tử liền kề trong mảng có xu hướng được truy xuất gần nhau về thời gian", "Bộ nhớ Cache phải đặt cách xa CPU một khoảng không gian nhất định", "Chỉ những dữ liệu nằm ở đầu bộ nhớ RAM mới được đưa vào Cache", "Mỗi nhân CPU phải có một không gian địa chỉ riêng biệt"], correctIndex: 0, hint: "Đó là lý do Cache nạp dữ liệu theo từng khối (Cache line/block) gồm nhiều byte liền kề nhau thay vì chỉ 1 byte.", explanation: "Cục bộ về không gian cho thấy khi một vị trí nhớ được truy xuất, các ô nhớ lân cận về mặt địa chỉ cũng có xác suất cao sẽ được truy xuất tiếp theo." },
+{ chapter: 4, question: "Đơn vị dữ liệu cơ bản được trao đổi giữa bộ nhớ chính và bộ nhớ Cache được gọi là gì?", options: ["Byte (8 bit)", "Từ (Word)", "Đường cache / Khối (Cache Line / Block)", "Trang nhớ (Page)"], correctIndex: 2, hint: "Thường có kích thước 32 byte, 64 byte hoặc 128 byte liền kề nhau.", explanation: "Dữ liệu giữa bộ nhớ chính và Cache được truyền theo từng khối có kích thước cố định gọi là Block (ở bộ nhớ chính) hay Line (ở Cache)." },
+{ chapter: 4, question: "Hiện tượng \"Cache Hit\" (trúng Cache) xảy ra khi nào?", options: ["Dữ liệu mà CPU cần truy xuất không có trong Cache nên phải đọc từ RAM", "Dữ liệu mà CPU cần truy xuất đã có sẵn trong bộ nhớ Cache", "Bộ nhớ Cache bị đầy và phải xóa bớt dữ liệu cũ", "CPU ghi dữ liệu trực tiếp ra ổ đĩa cứng"], correctIndex: 1, hint: "Hit = tìm thấy mục tiêu ngay trong bộ nhớ đệm.", explanation: "Cache Hit xảy ra khi CPU tìm thấy ngay dữ liệu/lệnh cần thiết bên trong bộ nhớ Cache mà không cần truy cập xuống bộ nhớ chính." },
+{ chapter: 4, question: "Hiện tượng \"Cache Miss\" (trượt Cache) xảy ra khi nào?", options: ["Dữ liệu mà CPU cần tìm thấy ngay ở Cache L1", "Dữ liệu mà CPU cần không có trong Cache, buộc hệ thống phải truy xuất từ bộ nhớ cấp dưới (RAM)", "CPU thực hiện phép chia cho số 0", "Bộ nhớ RAM bị ngắt kết nối khỏi bo mạch chủ"], correctIndex: 1, hint: "Miss = tìm trượt trong Cache nên phải nạp khối dữ liệu từ bộ nhớ chính lên.", explanation: "Cache Miss xảy ra khi dữ liệu CPU yêu cầu không có trong Cache, khiến hệ thống phải đọc khối nhớ chứa dữ liệu đó từ bộ nhớ chính đưa vào Cache." },
+{ chapter: 4, question: "Giả sử tỷ lệ trúng Cache (Hit Ratio) là H = 0,9 (90%), thời gian truy xuất Cache là T1 = 10 ns, thời gian truy xuất bộ nhớ chính là T2 = 100 ns. Thời gian truy xuất bộ nhớ trung bình (tính theo mô hình truy cập đồng thời) là bao nhiêu?", options: ["19 ns", "20 ns", "55 ns", "90 ns"], correctIndex: 0, hint: "Công thức: T_tb = H × T1 + (1 - H) × T2 = 0,9 × 10 + 0,1 × 100.", explanation: "Thời gian truy xuất trung bình T_tb = H × T1 + (1 - H) × T2 = 0,9 × 10 + (1 - 0,9) × 100 = 9 + 10 = 19 ns." },
+{ chapter: 4, question: "Có ba phương pháp ánh xạ địa chỉ cơ bản giữa bộ nhớ chính và bộ nhớ Cache là:", options: ["Ánh xạ trực tiếp, ánh xạ liên kết đầy đủ, ánh xạ liên kết tập hợp", "Ánh xạ tuần tự, ánh xạ ngẫu nhiên, ánh xạ vòng tròn", "Ánh xạ tĩnh, ánh xạ động, ánh xạ bán động", "Ánh xạ vật lý, ánh xạ logic, ánh xạ ảo"], correctIndex: 0, hint: "Direct Mapping, Fully Associative Mapping và Set-Associative Mapping.", explanation: "Ba kỹ thuật ánh xạ Cache kinh điển gồm: Ánh xạ trực tiếp (Direct), Ánh xạ liên kết đầy đủ (Fully Associative) và Ánh xạ liên kết tập hợp (Set-Associative)." },
+{ chapter: 4, question: "Trong kỹ thuật ánh xạ trực tiếp (Direct Mapping), mỗi khối (block) của bộ nhớ chính có thể được nạp vào bao nhiêu vị trí (line) xác định trong Cache?", options: ["Bất kỳ line nào còn trống trong Cache", "Chỉ duy nhất một line cố định trong Cache", "Bất kỳ line nào trong một tập hợp gồm 4 line", "Luôn nạp vào line đầu tiên của Cache"], correctIndex: 1, hint: "Vị trí line được tính theo công thức: i = j mod m (với j là số hiệu block, m là tổng số line của Cache).", explanation: "Với ánh xạ trực tiếp, mỗi block của bộ nhớ chính chỉ được ánh xạ vào duy nhất một line xác định trong Cache (i = j mod m)." },
+{ chapter: 4, question: "Nhược điểm lớn nhất của phương pháp ánh xạ trực tiếp (Direct Mapping) là gì?", options: ["Mạch phần cứng so sánh thẻ (Tag) quá phức tạp và đắt tiền", "Tỷ lệ xung đột (thrashing) cao khi chương trình truy xuất luân phiên hai block cùng ánh xạ vào một line dù Cache còn nhiều chỗ trống", "Không thể sử dụng với bộ nhớ SRAM", "Không hỗ trợ lưu trữ lệnh của chương trình"], correctIndex: 1, hint: "Hai block khác nhau có cùng phần dư (j mod m) sẽ liên tục đẩy nhau ra khỏi cùng một line.", explanation: "Ánh xạ trực tiếp dễ xảy ra hiện tượng xung đột (conflict miss) làm giảm tỷ lệ trúng Cache khi hai block thường dùng cùng ánh xạ vào một line duy nhất." },
+{ chapter: 4, question: "Trong kỹ thuật ánh xạ liên kết đầy đủ (Fully Associative Mapping), một khối của bộ nhớ chính có thể được đặt vào đâu trong Cache?", options: ["Chỉ đặt được vào line số 0", "Bất kỳ line nào của bộ nhớ Cache", "Chỉ đặt vào các line có số thứ tự chẵn", "Chỉ đặt vào nửa sau của bộ nhớ Cache"], correctIndex: 1, hint: "Không có sự ràng buộc cố định nào giữa chỉ số block và chỉ số line trong Cache.", explanation: "Ánh xạ liên kết đầy đủ cho phép nạp một block từ bộ nhớ chính vào bất kỳ line nào của Cache, giúp giảm thiểu tối đa xung đột." },
+{ chapter: 4, question: "Kỹ thuật ánh xạ liên kết tập hợp (Set-Associative Mapping) là sự kết hợp của hai phương pháp nào?", options: ["Ánh xạ trực tiếp và ánh xạ liên kết đầy đủ", "Ánh xạ tuần tự và ánh xạ phân trang", "Ánh xạ tĩnh và ánh xạ ảo", "Ánh xạ gián tiếp và ánh xạ tức thì"], correctIndex: 0, hint: "Cache được chia thành nhiều tập (Set); mỗi block ánh xạ trực tiếp vào 1 Set, nhưng bên trong Set đó có thể nằm ở bất kỳ line nào.", explanation: "Ánh xạ liên kết tập hợp kết hợp ưu điểm của ánh xạ trực tiếp (chọn Set nhanh) và liên kết đầy đủ (linh hoạt đặt vào bất kỳ line nào trong Set)." },
+{ chapter: 4, question: "Trong ánh xạ trực tiếp và ánh xạ liên kết tập hợp, thuật toán thay thế khối nào thường được ưu tiên sử dụng vì hiệu quả cao và dễ cài đặt phần cứng?", options: ["FIFO (Vào trước ra trước)", "LRU (Ít được sử dụng gần đây nhất)", "LFU (Ít được sử dụng thường xuyên nhất)", "Thay thế ngẫu nhiên (Random)"], correctIndex: 1, hint: "Least Recently Used — loại bỏ khối lâu nhất chưa được CPU chạm tới.", explanation: "Thuật toán LRU (Least Recently Used) thay thế khối dữ liệu ít được sử dụng gần đây nhất, bám sát nguyên lý cục bộ về thời gian nên cho hiệu quả cao nhất." },
+{ chapter: 4, question: "Thuật toán thay thế khối FIFO (First-In, First-Out) trong quản lý Cache hoạt động theo nguyên tắc nào?", options: ["Loại bỏ khối được nạp vào Cache sớm nhất (nằm lâu nhất trong Cache)", "Loại bỏ khối có kích thước lớn nhất", "Loại bỏ khối vừa mới được CPU truy xuất xong", "Loại bỏ khối có giá trị dữ liệu bằng 0"], correctIndex: 0, hint: "Giống như hàng đợi: ai vào trước thì sẽ bị đẩy ra trước khi hết chỗ.", explanation: "FIFO thay thế khối đã tồn tại lâu nhất trong tập/Cache mà không quan tâm đến tần suất hay thời điểm truy xuất gần nhất của khối đó." },
+{ chapter: 4, question: "Chính sách ghi \"Write-through\" (Ghi thẳng) trong quản lý Cache hoạt động như thế nào?", options: ["Chỉ ghi dữ liệu mới vào Cache, khi nào khối bị đẩy ra mới ghi xuống RAM", "Mọi thao tác ghi đều được thực hiện đồng thời lên cả Cache và bộ nhớ chính", "Bỏ qua Cache và chỉ ghi dữ liệu ra ổ đĩa cứng", "Chỉ ghi dữ liệu vào Cache khi bộ nhớ chính bị đầy"], correctIndex: 1, hint: "Đảm bảo nội dung của RAM luôn nhất quán tức thì với Cache tại mọi thời điểm.", explanation: "Với chính sách Write-through, mỗi khi CPU ghi dữ liệu vào Cache thì dữ liệu đó cũng được cập nhật đồng thời xuống bộ nhớ chính." },
+{ chapter: 4, question: "Chính sách ghi \"Write-back\" (Ghi trả sau) trong quản lý Cache hoạt động như thế nào?", options: ["Ghi đồng thời lên cả Cache và bộ nhớ chính trong mọi lần ghi", "Chỉ cập nhật dữ liệu mới trên Cache và đánh dấu bit sửa đổi (Dirty bit); chỉ ghi xuống bộ nhớ chính khi line đó bị thay thế", "Không bao giờ ghi dữ liệu từ Cache xuống bộ nhớ chính", "Chỉ cho phép đọc dữ liệu từ Cache, cấm mọi thao tác ghi"], correctIndex: 1, hint: "Giúp giảm số lần truy xuất ghi xuống bus bộ nhớ chính, tăng tốc độ hệ thống.", explanation: "Write-back chỉ ghi vào Cache và bật cờ Dirty bit; dữ liệu chỉ được chép ngược xuống bộ nhớ chính khi khối nhớ đó bị thay thế khỏi Cache." },
+{ chapter: 4, question: "Một chip nhớ bán dẫn có 14 đường địa chỉ (A0 ÷ A13) và 8 đường dữ liệu (D0 ÷ D7). Dung lượng của chip nhớ này là bao nhiêu?", options: ["14 KB", "16 KB", "32 KB", "64 KB"], correctIndex: 1, hint: "Số ngăn nhớ = 2¹⁴ = 16.384 = 16K; mỗi ngăn nhớ rộng 8 bit = 1 Byte.", explanation: "Chip có 2¹⁴ = 16.384 (16K) địa chỉ, mỗi địa chỉ lưu 8 bit (1 Byte) => Dung lượng = 16K × 1 Byte = 16 KB." },
+{ chapter: 4, question: "Một chip nhớ có dung lượng 64K × 4 bit. Hỏi chip nhớ này cần có bao nhiêu đường địa chỉ và bao nhiêu đường dữ liệu?", options: ["16 đường địa chỉ và 4 đường dữ liệu", "14 đường địa chỉ và 4 đường dữ liệu", "16 đường địa chỉ và 8 đường dữ liệu", "15 đường địa chỉ và 4 đường dữ liệu"], correctIndex: 0, hint: "64K = 64 × 1024 = 2⁶ × 2¹⁰ = 2¹⁶ địa chỉ; độ rộng mỗi từ nhớ là 4 bit.", explanation: "Số từ nhớ là 64K = 2¹⁶ nên cần 16 đường địa chỉ; mỗi từ nhớ dài 4 bit nên có 4 đường dữ liệu." },
+{ chapter: 4, question: "Một chip nhớ RAM có 20 đường địa chỉ và 16 đường dữ liệu. Dung lượng của chip nhớ này tính theo Megabyte (MB) là bao nhiêu?", options: ["1 MB", "2 MB", "4 MB", "16 MB"], correctIndex: 1, hint: "Số từ nhớ = 2²⁰ = 1M; độ rộng mỗi từ = 16 bit = 2 Byte.", explanation: "Số ngăn nhớ = 2²⁰ = 1M ngăn; mỗi ngăn 16 bit = 2 Byte => Dung lượng = 1M × 2 Byte = 2 MB." },
+{ chapter: 4, question: "Để thiết kế một mô-đun bộ nhớ có dung lượng 32K × 8 bit từ các chip nhớ loại 32K × 4 bit, cần sử dụng bao nhiêu chip nhớ và ghép theo kiểu nào?", options: ["2 chip nhớ, ghép song song để tăng độ dài từ nhớ (ghép mở rộng dữ liệu)", "2 chip nhớ, ghép nối tiếp để tăng số lượng từ nhớ", "4 chip nhớ, ghép kết hợp", "8 chip nhớ, ghép tăng số từ"], correctIndex: 0, hint: "Số từ nhớ đã đủ (32K = 32K), chỉ cần tăng độ rộng dữ liệu từ 4 bit lên 8 bit (gấp đôi).", explanation: "Số từ nhớ giữ nguyên (32K), độ dài từ tăng từ 4 bit lên 8 bit nên cần 8 / 4 = 2 chip ghép song song (chung đường địa chỉ, tách đường dữ liệu)." },
+{ chapter: 4, question: "Để xây dựng một mô-đun bộ nhớ có dung lượng 64K × 8 bit từ các chip nhớ loại 16K × 8 bit, cần sử dụng bao nhiêu chip nhớ?", options: ["2 chip", "4 chip", "8 chip", "16 chip"], correctIndex: 1, hint: "Độ rộng dữ liệu đã đủ 8 bit, cần tăng số từ nhớ từ 16K lên 64K (gấp 4 lần) thông qua bộ giải mã địa chỉ.", explanation: "Độ rộng từ nhớ giữ nguyên (8 bit), số từ nhớ tăng từ 16K lên 64K nên cần 64K / 16K = 4 chip nhớ (dùng bộ giải mã 2-sang-4 chọn chip)." },
+{ chapter: 4, question: "Để tạo ra mô-đun bộ nhớ 64K × 16 bit từ các chip nhớ loại 32K × 8 bit, tổng số chip nhớ cần dùng là bao nhiêu?", options: ["2 chip", "4 chip", "6 chip", "8 chip"], correctIndex: 1, hint: "Số từ nhớ tăng gấp 2 (64K / 32K = 2) và độ dài từ cũng tăng gấp 2 (16 / 8 = 2) => 2 × 2 = 4 chip.", explanation: "Cần (64K / 32K) × (16 / 8) = 2 × 2 = 4 chip nhớ tổ chức thành 2 hàng (mỗi hàng 2 chip 32K × 8 bit ghép mở rộng 16 bit)." },
+{ chapter: 4, question: "Công nghệ bộ nhớ ảo (Virtual Memory) cho phép hệ thống máy tính thực hiện điều gì?", options: ["Chạy được các chương trình có kích thước lớn hơn dung lượng bộ nhớ vật lý RAM thực tế", "Tăng tốc độ xung nhịp của CPU lên gấp đôi", "Biến ổ đĩa quang thành bộ nhớ Cache L1", "Loại bỏ hoàn toàn bộ nhớ RAM ra khỏi máy tính"], correctIndex: 0, hint: "Kết hợp một phần không gian ổ đĩa cứng (page file / swap) với RAM để mở rộng không gian địa chỉ cho tiến trình.", explanation: "Bộ nhớ ảo sử dụng một vùng dung lượng trên ổ cứng để mở rộng không gian nhớ, cho phép thực thi các chương trình lớn hơn dung lượng RAM vật lý." },
+{ chapter: 4, question: "Trong cơ chế quản lý bộ nhớ ảo theo kỹ thuật phân trang (Paging), bộ nhớ ảo và bộ nhớ vật lý được chia thành các khối kích thước bằng nhau gọi lần lượt là:", options: ["Trang (Page) và Khung trang (Page Frame)", "Đoạn (Segment) và Khối (Block)", "Rãnh (Track) và Cung (Sector)", "Nhân (Core) và Luồng (Thread)"], correctIndex: 0, hint: "Không gian ảo chia thành các Page, còn RAM vật lý chia thành các Page Frame tương ứng.", explanation: "Trong phân trang, không gian địa chỉ ảo được chia thành các trang (Page) và bộ nhớ vật lý chia thành các khung trang (Page Frame) có kích thước bằng nhau." },
+{ chapter: 4, question: "Thành phần phần cứng nào trong CPU đảm nhận nhiệm vụ ánh xạ chuyển đổi từ địa chỉ ảo (Virtual Address) sang địa chỉ vật lý (Physical Address)?", options: ["ALU (Khối số học và logic)", "MMU (Memory Management Unit - Đơn vị quản lý bộ nhớ)", "DMAC (Bộ điều khiển truy nhập trực tiếp bộ nhớ)", "FPU (Bộ xử lý dấu chấm động)"], correctIndex: 1, hint: "Viết tắt của Memory Management Unit.", explanation: "MMU (Memory Management Unit) là khối phần cứng chịu trách nhiệm dịch địa chỉ ảo do CPU phát ra thành địa chỉ vật lý trên RAM." },
+{ chapter: 4, question: "Để tăng tốc độ dịch địa chỉ ảo sang địa chỉ vật lý trong cơ chế phân trang mà không phải tra bảng trang ở RAM mỗi lần, CPU sử dụng bộ đệm chuyên dụng nào?", options: ["TLB (Translation Lookaside Buffer)", "ROM BIOS", "CMOS RAM", "Ổ đĩa cứng SSD"], correctIndex: 0, hint: "Một bộ nhớ đệm liên kết tốc độ cao lưu các mục ánh xạ bảng trang vừa sử dụng.", explanation: "TLB (Translation Lookaside Buffer) là bộ nhớ đệm tốc độ cao nằm trong MMU lưu trữ các ánh xạ địa chỉ ảo - vật lý được dùng gần đây nhất." },
+{ chapter: 4, question: "Trên bề mặt đĩa từ cứng (HDD), các vòng tròn đồng tâm dùng để ghi dữ liệu được gọi là gì?", options: ["Rãnh từ (Track)", "Cung từ (Sector)", "Trụ từ (Cylinder)", "Cụm từ (Cluster)"], correctIndex: 0, hint: "Mỗi mặt đĩa được chia thành hàng nghìn vòng tròn đồng tâm từ ngoài vào trong.", explanation: "Rãnh từ (Track) là các đường tròn đồng tâm trên bề mặt đĩa từ nơi đầu từ đọc/ghi dữ liệu." },
+{ chapter: 4, question: "Mỗi rãnh từ (Track) trên đĩa cứng được chia thành nhiều đoạn cung nhỏ bằng nhau (thường chứa 512 Byte hoặc 4096 Byte dữ liệu) gọi là:", options: ["Cylinder (Trụ)", "Sector (Cung từ)", "Platter (Đĩa từ)", "Spindle (Trục quay)"], correctIndex: 1, hint: "Đây là đơn vị định địa chỉ vật lý nhỏ nhất trên ổ đĩa cứng.", explanation: "Sector (cung từ) là các cung nhỏ chia đều trên mỗi rãnh từ (track), là đơn vị đọc/ghi vật lý cơ bản của đĩa từ." },
+{ chapter: 4, question: "Tập hợp tất cả các rãnh từ (Track) có cùng bán kính nằm trên các mặt đĩa khác nhau của một ổ đĩa cứng nhiều đĩa tạo thành một:", options: ["Sector (Cung từ)", "Cluster (Liên cung)", "Cylinder (Trụ từ)", "Partition (Phân vùng)"], correctIndex: 2, hint: "Các rãnh thẳng hàng theo chiều dọc tạo thành hình trụ xuyên qua các tầng đĩa.", explanation: "Cylinder (trụ từ) là tập hợp các track có cùng số hiệu (cùng bán kính) trên tất cả các bề mặt đĩa trong ổ cứng." },
+{ chapter: 4, question: "Thời gian truy xuất một khối dữ liệu trên ổ đĩa cứng HDD bao gồm ba thành phần nào?", options: ["Thời gian tìm rãnh (Seek time) + Thời gian trễ quay (Rotational latency) + Thời gian truyền dữ liệu (Transfer time)", "Thời gian nạp lệnh + Thời gian giải mã + Thời gian thực thi", "Thời gian làm tươi + Thời gian sạc tụ + Thời gian đọc", "Thời gian khởi động máy + Thời gian kiểm tra BIOS + Thời gian nạp hệ điều hành"], correctIndex: 0, hint: "Đầu từ phải di chuyển đến đúng track, đợi đúng sector quay tới dưới đầu từ rồi mới đọc/ghi dữ liệu.", explanation: "Thời gian truy xuất đĩa từ = Seek time (đưa đầu từ tới đúng track) + Rotational latency (đợi sector quay tới) + Transfer time (đọc/ghi dữ liệu)." },
+{ chapter: 4, question: "So với ổ đĩa cứng cơ học HDD, ưu điểm nổi bật của ổ đĩa thể rắn SSD (Solid State Drive) là gì?", options: ["Sử dụng chip nhớ bán dẫn Flash nên tốc độ truy xuất nhanh hơn rất nhiều, chống sốc tốt và không có bộ phận chuyển động cơ học", "Giá thành trên mỗi Gigabyte rẻ hơn nhiều so với HDD", "Lưu trữ dữ liệu bằng đầu từ quét trên đĩa quay tốc độ 7200 vòng/phút", "Mất toàn bộ dữ liệu ngay khi tắt nguồn máy tính"], correctIndex: 0, hint: "Không có đĩa quay hay đầu từ chuyển động cơ học giúp loại bỏ độ trễ tìm kiếm và trễ quay.", explanation: "SSD dùng bộ nhớ Flash bán dẫn, không có bộ phận chuyển động cơ học nên truy xuất cực nhanh, êm ái, tiết kiệm điện và chống va đập tốt." },
+{ chapter: 4, question: "Công nghệ RAID (Redundant Array of Independent Disks) được sử dụng trong hệ thống lưu trữ nhằm mục đích chính gì?", options: ["Kết hợp nhiều ổ đĩa vật lý thành một hệ thống logic để tăng tốc độ truy xuất dữ liệu và/hoặc tăng độ an toàn, dự phòng lỗi", "Thay thế hoàn toàn bộ nhớ RAM trên bo mạch chủ", "Tăng độ phân giải màn hình đồ họa", "Làm mát trực tiếp cho bộ vi xử lý CPU"], correctIndex: 0, hint: "Mảng đĩa độc lập dự phòng giúp tăng hiệu năng (Striping) và khả năng chịu lỗi (Mirroring/Parity).", explanation: "RAID kết hợp nhiều ổ đĩa cứng vật lý nhằm nâng cao hiệu năng đọc/ghi và tăng cường tính sẵn sàng, an toàn dữ liệu khi có ổ đĩa hỏng." },
+{ chapter: 4, question: "Trong các cấu hình RAID sau đây, mức RAID nào thực hiện kỹ thuật ghi dữ liệu song song (Striping) lên nhiều ổ đĩa để tăng tốc độ tối đa nhưng KHÔNG có cơ chế dự phòng chịu lỗi?", options: ["RAID 0", "RAID 1", "RAID 5", "RAID 10"], correctIndex: 0, hint: "Số 0 biểu thị không có sự dư thừa (zero redundancy); hỏng 1 ổ sẽ mất toàn bộ dữ liệu.", explanation: "RAID 0 chia nhỏ dữ liệu ghi đều lên các ổ đĩa (Striping) để đạt tốc độ cao nhất nhưng không có dự phòng, nên nếu một ổ hỏng sẽ mất toàn bộ dữ liệu." },
+{ chapter: 4, question: "Cấu hình RAID 1 (Mirroring) đảm bảo an toàn dữ liệu bằng cơ chế nào?", options: ["Ghi nhân bản dữ liệu giống hệt nhau đồng thời lên hai ổ đĩa vật lý", "Chia nhỏ dữ liệu và tính bit chẵn lẻ (Parity) trên tối thiểu 3 ổ đĩa", "Nén dữ liệu xuống còn một nửa dung lượng trước khi ghi", "Chỉ lưu dữ liệu lên bộ nhớ Cache của CPU"], correctIndex: 0, hint: "Mirror = soi gương (tạo bản sao y hệt trên ổ đĩa thứ hai).", explanation: "RAID 1 sử dụng kỹ thuật Mirroring (nhân bản gương), ghi đồng thời hai bản sao dữ liệu giống hệt nhau lên 2 ổ đĩa nên vẫn hoạt động bình thường nếu 1 ổ bị hỏng." }
+]);
+
+/* =========================================================================
+2. TRẠNG THÁI ỨNG DỤNG & BỘ ĐỆM DOM TỐI ƯU 120HZ
+========================================================================= */
+const OPTION_LETTERS = ["A", "B", "C", "D"];
+let questions = BASE_QUESTIONS.slice();
+let isShuffled = false;
+let currentIndex = 0;
+let activeChapterFilter = "all";
+let userSelections = new Array(questions.length).fill(null);
+let submittedStates = new Array(questions.length).fill(false);
+let answerStreaks = new Array(questions.length).fill(0);
+let score = 0;
+let displayedScore = 0;
+let scoreAnimRaf = null;
+let currentStreak = 0;
+let maxStreak = 0;
+let isTransitioning = false;
+let justAnsweredCurrent = false;
+let currentCustomBgUrl = null;
+
+// Cache toàn bộ tham chiếu DOM một lần duy nhất
+const dom = {
+appBg: document.getElementById("app-bg"),
+bgFileInput: document.getElementById("bg-file-input"),
+changeBgBtn: document.getElementById("change-bg-btn"),
+resetBgBtn: document.getElementById("reset-bg-btn"),
+shuffleBtn: document.getElementById("shuffle-btn"),
+headerProgress: document.getElementById("header-progress"),
+headerScore: document.getElementById("header-score"),
+headerStreak: document.getElementById("header-streak"),
+answeredSummary: document.getElementById("answered-summary"),
+questionNav: document.getElementById("question-nav"),
+quizContainer: document.getElementById("quiz-container"),
+summaryContainer: document.getElementById("summary-container"),
+questionBadge: document.getElementById("question-badge"),
+chapterBadge: document.getElementById("chapter-badge"),
+questionText: document.getElementById("question-text"),
+hintBtn: document.getElementById("hint-btn"),
+hintBox: document.getElementById("hint-box"),
+hintText: document.getElementById("hint-text"),
+optionsList: document.getElementById("options-list"),
+explanationBox: document.getElementById("explanation-box"),
+explanationIcon: document.getElementById("explanation-icon"),
+explanationTitle: document.getElementById("explanation-title"),
+explanationText: document.getElementById("explanation-text"),
+prevBtn: document.getElementById("prev-btn"),
+actionBtn: document.getElementById("action-btn"),
+actionBtnLabel: document.getElementById("action-btn-label"),
+nextBtn: document.getElementById("next-btn"),
+restartBtn: document.getElementById("restart-btn"),
+reviewBackBtn: document.getElementById("review-back-btn"),
+openSummaryBtn: document.getElementById("open-summary-btn"),
+filterButtons: Array.from(document.querySelectorAll(".chapter-filter-btn")),
+finalCorrect: document.getElementById("final-correct"),
+finalAccuracy: document.getElementById("final-accuracy"),
+finalScore: document.getElementById("final-score"),
+finalStreakNum: document.getElementById("final-streak-num"),
+statCh4: document.getElementById("stat-ch4"),
+summaryRank: document.getElementById("summary-rank"),
+reviewList: document.getElementById("review-list")
+};
+
+const navPillNodes = [];
+let prevHighlightedNavIdx = -1;
+
+/* =========================================================================
+3. TỐI ƯU HÓA TẦN SỐ QUÉT CAO 120HZ (VISIBILITY, DELTA-TIME SCORE, IMAGE COMPRESS)
+========================================================================= */
+document.addEventListener("visibilitychange", () => {
+if (document.hidden) {
+document.body.classList.add("animations-paused");
+} else {
+document.body.classList.remove("animations-paused");
+}
+});
+
+function animateScoreCounter(targetScore) {
+if (scoreAnimRaf !== null) {
+cancelAnimationFrame(scoreAnimRaf);
+scoreAnimRaf = null;
+}
+const startScore = displayedScore;
+const diff = targetScore - startScore;
+if (diff === 0) {
+dom.headerScore.textContent = String(targetScore);
+return;
+}
+const duration = 320;
+const startTime = performance.now();
+
+function tick(now) {
+const elapsed = now - startTime;
+const progress = Math.min(elapsed / duration, 1);
+const eased = 1 - Math.pow(1 - progress, 3);
+displayedScore = Math.round(startScore + diff * eased);
+dom.headerScore.textContent = String(displayedScore);
+if (progress < 1) {
+scoreAnimRaf = requestAnimationFrame(tick);
+} else {
+displayedScore = targetScore;
+dom.headerScore.textContent = String(targetScore);
+scoreAnimRaf = null;
+}
+}
+scoreAnimRaf = requestAnimationFrame(tick);
+}
+
+function compressAndApplyBackground(file) {
+const img = new Image();
+const rawUrl = URL.createObjectURL(file);
+img.onload = () => {
+try {
+const maxDim = 1920;
+let w = img.naturalWidth || 1280;
+let h = img.naturalHeight || 720;
+if (w > maxDim || h > maxDim) {
+const scale = maxDim / Math.max(w, h);
+w = Math.round(w * scale);
+h = Math.round(h * scale);
+}
+const canvas = document.createElement("canvas");
+canvas.width = w;
+canvas.height = h;
+const ctx = canvas.getContext("2d");
+if (!ctx) throw new Error("Canvas context unavailable");
+ctx.drawImage(img, 0, 0, w, h);
+canvas.toBlob((blob) => {
+URL.revokeObjectURL(rawUrl);
+if (!blob) return;
+if (currentCustomBgUrl) URL.revokeObjectURL(currentCustomBgUrl);
+currentCustomBgUrl = URL.createObjectURL(blob);
+dom.appBg.style.backgroundImage = `url("${currentCustomBgUrl}")`;
+dom.appBg.classList.add("has-custom-bg");
+dom.resetBgBtn.classList.remove("hidden");
+}, "image/jpeg", 0.84);
+} catch (err) {
+if (currentCustomBgUrl) URL.revokeObjectURL(currentCustomBgUrl);
+currentCustomBgUrl = rawUrl;
+dom.appBg.style.backgroundImage = `url("${rawUrl}")`;
+dom.appBg.classList.add("has-custom-bg");
+dom.resetBgBtn.classList.remove("hidden");
+}
+};
+img.onerror = () => {
+URL.revokeObjectURL(rawUrl);
+};
+img.src = rawUrl;
+}
+
+dom.changeBgBtn.addEventListener("click", () => {
+dom.bgFileInput.click();
+});
+dom.bgFileInput.addEventListener("change", (e) => {
+const file = e.target.files && e.target.files[0];
+if (file) {
+compressAndApplyBackground(file);
+}
+e.target.value = "";
+});
+dom.resetBgBtn.addEventListener("click", () => {
+dom.appBg.classList.remove("has-custom-bg");
+dom.appBg.style.backgroundImage = "";
+if (currentCustomBgUrl) {
+URL.revokeObjectURL(currentCustomBgUrl);
+currentCustomBgUrl = null;
+}
+dom.resetBgBtn.classList.add("hidden");
+});
+
+/* =========================================================================
+4. KHỞI TẠO & CẬP NHẬT GIA TĂNG 50 Ô SỐ THỨ TỰ CÂU HỎI
+========================================================================= */
+function buildNavGridOnce() {
+const frag = document.createDocumentFragment();
+for (let i = 0; i < questions.length; i++) {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.className = "nav-pill";
+btn.textContent = String(i + 1);
+btn.dataset.index = String(i);
+frag.appendChild(btn);
+navPillNodes.push(btn);
+}
+dom.questionNav.appendChild(frag);
+dom.questionNav.addEventListener("click", (e) => {
+const target = e.target.closest(".nav-pill");
+if (!target) return;
+const idx = Number(target.dataset.index);
+if (!Number.isNaN(idx)) {
+navigateToQuestion(idx);
+}
+});
+}
+
+function updateSingleNavPill(idx) {
+const btn = navPillNodes[idx];
+if (!btn) return;
+const q = questions[idx];
+const matchesFilter = activeChapterFilter === "all" || q.chapter === Number(activeChapterFilter);
+btn.classList.toggle("hidden", !matchesFilter);
+const isSubmitted = submittedStates[idx];
+if (isSubmitted) {
+const isCorrect = userSelections[idx] === q.correctIndex;
+const recordedStreak = answerStreaks[idx] || 0;
+const isBrilliant = isCorrect && recordedStreak > 0 && recordedStreak % 10 === 0;
+const isGreat = isCorrect && !isBrilliant && recordedStreak > 0 && recordedStreak % 5 === 0;
+btn.classList.toggle("is-correct", isCorrect);
+btn.classList.toggle("is-wrong", !isCorrect);
+btn.classList.toggle("is-great-move", isGreat);
+btn.classList.toggle("is-brilliant-move", isBrilliant);
+} else {
+btn.classList.remove("is-correct", "is-wrong", "is-great-move", "is-brilliant-move");
+}
+const isCurrent = idx === currentIndex;
+btn.classList.toggle("is-current", isCurrent);
+if (isCurrent) {
+prevHighlightedNavIdx = idx;
+}
+}
+
+function updateActiveNavHighlight() {
+if (prevHighlightedNavIdx !== -1 && prevHighlightedNavIdx !== currentIndex) {
+updateSingleNavPill(prevHighlightedNavIdx);
+}
+updateSingleNavPill(currentIndex);
+const currentBtn = navPillNodes[currentIndex];
+if (currentBtn && !currentBtn.classList.contains("hidden")) {
+currentBtn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+}
+}
+
+function refreshAllNavPills() {
+for (let i = 0; i < questions.length; i++) {
+updateSingleNavPill(i);
+}
+}
+
+/* =========================================================================
+5. LOGIC BỘ LỌC CHƯƠNG, XÁO TRỘN & ĐIỀU HƯỚNG CÂU HỎI
+========================================================================= */
+dom.filterButtons.forEach((btn) => {
+btn.addEventListener("click", () => {
+const selectedFilter = btn.dataset.filter || "all";
+if (selectedFilter === activeChapterFilter) return;
+activeChapterFilter = selectedFilter;
+for (let i = 0; i < dom.filterButtons.length; i++) {
+dom.filterButtons[i].classList.toggle("filter-tab-active", dom.filterButtons[i] === btn);
+}
+refreshAllNavPills();
+if (selectedFilter !== "all") {
+const targetChapter = Number(selectedFilter);
+if (questions[currentIndex].chapter !== targetChapter) {
+const firstInChapter = questions.findIndex((q) => q.chapter === targetChapter);
+if (firstInChapter !== -1) {
+navigateToQuestion(firstInChapter);
+}
+}
+}
+});
+});
+
+dom.shuffleBtn.addEventListener("click", () => {
+isShuffled = !isShuffled;
+if (isShuffled) {
+const arr = BASE_QUESTIONS.slice();
+for (let i = arr.length - 1; i > 0; i--) {
+const j = Math.floor(Math.random() * (i + 1));
+const tmp = arr[i];
+arr[i] = arr[j];
+arr[j] = tmp;
+}
+questions = arr;
+dom.shuffleBtn.classList.add("is-active");
+} else {
+questions = BASE_QUESTIONS.slice();
+dom.shuffleBtn.classList.remove("is-active");
+}
+resetQuizState();
+});
+
+function resetQuizState() {
+currentIndex = 0;
+activeChapterFilter = "all";
+userSelections = new Array(questions.length).fill(null);
+submittedStates = new Array(questions.length).fill(false);
+answerStreaks = new Array(questions.length).fill(0);
+score = 0;
+displayedScore = 0;
+currentStreak = 0;
+maxStreak = 0;
+justAnsweredCurrent = false;
+prevHighlightedNavIdx = -1;
+for (let i = 0; i < dom.filterButtons.length; i++) {
+dom.filterButtons[i].classList.toggle("filter-tab-active", dom.filterButtons[i].dataset.filter === "all");
+}
+dom.summaryContainer.classList.add("hidden");
+dom.quizContainer.classList.remove("hidden");
+updateHeaderStats(true);
+refreshAllNavPills();
+renderQuestion(true);
+}
+
+function updateHeaderStats(immediateScore = false) {
+let answeredCount = 0;
+for (let i = 0; i < submittedStates.length; i++) {
+if (submittedStates[i]) answeredCount++;
+}
+dom.headerProgress.textContent = `${currentIndex + 1}/${questions.length}`;
+if (immediateScore) {
+dom.headerScore.textContent = String(score);
+} else {
+animateScoreCounter(score);
+}
+dom.headerStreak.textContent = String(currentStreak);
+dom.answeredSummary.textContent = `Đã làm: ${answeredCount}/${questions.length}`;
+}
+
+function navigateToQuestion(targetIndex) {
+if (isTransitioning || targetIndex === currentIndex || targetIndex < 0 || targetIndex >= questions.length) {
+return;
+}
+isTransitioning = true;
+const direction = targetIndex > currentIndex ? "forward" : "backward";
+if (!dom.summaryContainer.classList.contains("hidden")) {
+dom.summaryContainer.classList.add("hidden");
+dom.quizContainer.classList.remove("hidden");
+currentIndex = targetIndex;
+justAnsweredCurrent = false;
+updateActiveNavHighlight();
+renderQuestion(true);
+dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right", "anim-slide-in-left", "anim-slide-in-right");
+void dom.quizContainer.offsetWidth;
+dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-in-right" : "anim-slide-in-left");
+isTransitioning = false;
+return;
+}
+dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right", "anim-slide-in-left", "anim-slide-in-right");
+void dom.quizContainer.offsetWidth;
+dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-out-left" : "anim-slide-out-right");
+window.setTimeout(() => {
+currentIndex = targetIndex;
+justAnsweredCurrent = false;
+updateActiveNavHighlight();
+renderQuestion(true);
+dom.quizContainer.classList.remove("anim-slide-out-left", "anim-slide-out-right");
+void dom.quizContainer.offsetWidth;
+dom.quizContainer.classList.add(direction === "forward" ? "anim-slide-in-right" : "anim-slide-in-left");
+window.setTimeout(() => {
+dom.quizContainer.classList.remove("anim-slide-in-right", "anim-slide-in-left");
+isTransitioning = false;
+}, 220);
+}, 150);
+}
+
+/* =========================================================================
+6. HIỂN THỊ CÂU HỎI & 4 THẺ ĐÁP ÁN FLOAT 120HZ
+========================================================================= */
+function createChessMoveIcon(type) {
+const wrap = document.createElement("span");
+wrap.className = "move-icon-badge";
+if (type === "best") {
+wrap.title = "Best Move (Đáp án đúng)";
+wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="18" cy="18" r="18" fill="#769656"/>
+<path d="M18 7.5l3.05 6.18 6.82.99-4.93 4.81 1.16 6.79L18 23.06l-6.1 3.21 1.16-6.79-4.93-4.81 6.82-.99z" fill="#4f6936" transform="translate(0, 1.3)"/>
+<path d="M18 7.5l3.05 6.18 6.82.99-4.93 4.81 1.16 6.79L18 23.06l-6.1 3.21 1.16-6.79-4.93-4.81 6.82-.99z" fill="#ffffff"/>
+</svg>`;
+} else if (type === "brilliant") {
+wrap.title = "Brilliant Move!! (Chuỗi đúng chia hết cho 10)";
+wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="18" cy="18" r="18" fill="#1baca6"/>
+<g fill="#0e6e6a" transform="translate(0, 1.3)">
+<rect x="11.2" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+<rect x="11.2" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+<rect x="20.0" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+<rect x="20.0" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+</g>
+<g fill="#ffffff">
+<rect x="11.2" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+<rect x="11.2" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+<rect x="20.0" y="7.5" width="4.8" height="13.5" rx="1.1"/>
+<rect x="20.0" y="23.2" width="4.8" height="5.3" rx="1.1"/>
+</g>
+</svg>`;
+} else if (type === "great") {
+wrap.title = "Great Move! (Chuỗi đúng chia hết cho 5)";
+wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="18" cy="18" r="18" fill="#5c8bb0"/>
+<g fill="#3f5d7a" transform="translate(0, 1.3)">
+<rect x="15.3" y="7.5" width="5.4" height="13.5" rx="1.2"/>
+<rect x="15.3" y="23.2" width="5.4" height="5.3" rx="1.2"/>
+</g>
+<g fill="#ffffff">
+<rect x="15.3" y="7.5" width="5.4" height="13.5" rx="1.2"/>
+<rect x="15.3" y="23.2" width="5.4" height="5.3" rx="1.2"/>
+</g>
+</svg>`;
+} else {
+wrap.title = "Blunder (Đáp án sai)";
+wrap.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="18" cy="18" r="18" fill="#e02828"/>
+<g fill="#991616" transform="translate(0, 1.2)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="18.5" text-anchor="middle">
+<text x="18" y="24.5">??</text>
+</g>
+<g fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="18.5" text-anchor="middle">
+<text x="18" y="24.5">??</text>
+</g>
+</svg>`;
+}
+return wrap;
+}
+
+function renderQuestion(animateEntrance = false) {
+const q = questions[currentIndex];
+const isSubmitted = submittedStates[currentIndex];
+const selectedOption = userSelections[currentIndex];
+const recordedStreak = answerStreaks[currentIndex] || 0;
+const isBrilliantMove = isSubmitted && selectedOption === q.correctIndex && recordedStreak > 0 && recordedStreak % 10 === 0;
+const isGreatMove = isSubmitted && selectedOption === q.correctIndex && !isBrilliantMove && recordedStreak > 0 && recordedStreak % 5 === 0;
+
+updateHeaderStats(false);
+dom.questionBadge.textContent = `Câu hỏi ${currentIndex + 1} / ${questions.length}`;
+dom.chapterBadge.textContent = CHAPTER_LABELS[q.chapter] || `Chương ${q.chapter}`;
+dom.questionText.textContent = q.question;
+dom.hintBox.classList.add("hidden");
+dom.hintText.textContent = q.hint;
+
+const frag = document.createDocumentFragment();
+for (let optIdx = 0; optIdx < q.options.length; optIdx++) {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.disabled = isSubmitted;
+const staggerDelay = (optIdx * 0.26).toFixed(2);
+let cls = "chess-option ";
+if (animateEntrance && !isSubmitted) {
+cls += "option-enter ";
+btn.style.animationDelay = `${(0.04 * (optIdx + 1)).toFixed(2)}s, ${staggerDelay}s`;
+} else if (!isSubmitted) {
+btn.style.animationDelay = `${staggerDelay}s`;
+}
+if (isSubmitted) {
+if (optIdx === selectedOption) {
+cls += "selected-floating ";
+} else {
+btn.style.animationDelay = `${staggerDelay}s`;
+}
+if (optIdx === q.correctIndex) {
+cls += isBrilliantMove ? "correct brilliant-move " : (isGreatMove ? "correct great-move " : "correct ");
+} else if (optIdx === selectedOption && optIdx !== q.correctIndex) {
+cls += "wrong ";
+} else {
+cls += "is-dimmed ";
+}
+}
+btn.className = cls.trim();
+
+const badge = document.createElement("span");
+badge.className = "option-badge";
+badge.style.animationDelay = `${(optIdx * 0.2).toFixed(2)}s`;
+badge.textContent = OPTION_LETTERS[optIdx];
+
+const label = document.createElement("span");
+label.className = "option-label";
+label.textContent = q.options[optIdx];
+
+btn.appendChild(badge);
+btn.appendChild(label);
+
+if (isSubmitted && optIdx === q.correctIndex) {
+if (optIdx === selectedOption) {
+btn.appendChild(createChessMoveIcon(isBrilliantMove ? "brilliant" : (isGreatMove ? "great" : "best")));
+} else {
+const checkIcon = document.createElement("span");
+checkIcon.className = "option-status-icon";
+checkIcon.textContent = "✓";
+btn.appendChild(checkIcon);
+}
+} else if (isSubmitted && optIdx === selectedOption && optIdx !== q.correctIndex) {
+btn.appendChild(createChessMoveIcon("blunder"));
+}
+
+btn.addEventListener("click", () => handleSelectAndCheck(optIdx));
+frag.appendChild(btn);
+}
+
+dom.optionsList.innerHTML = "";
+dom.optionsList.appendChild(frag);
+
+if (isSubmitted) {
+const isCorrect = selectedOption === q.correctIndex;
+const moveStateClass = isCorrect
+? (isBrilliantMove ? "is-brilliant-move" : (isGreatMove ? "is-great-move" : "is-correct"))
+: "is-wrong";
+dom.explanationBox.classList.remove("hidden", "is-correct", "is-wrong", "is-great-move", "is-brilliant-move", "anim-explanation-in");
+if (justAnsweredCurrent) {
+void dom.explanationBox.offsetWidth;
+dom.explanationBox.classList.add("anim-explanation-in");
+}
+dom.explanationBox.classList.add(moveStateClass);
+dom.explanationIcon.className = `exp-icon ${moveStateClass}`;
+dom.explanationIcon.textContent = isCorrect ? (isBrilliantMove ? "!!" : (isGreatMove ? "!" : "✓")) : "??";
+dom.explanationTitle.className = `exp-title ${moveStateClass}`;
+dom.explanationTitle.textContent = isCorrect
+? (isBrilliantMove
+? `Brilliant Move!! Chuỗi ${recordedStreak} câu đúng liên tiếp!`
+: (isGreatMove ? `Great Move! Chuỗi ${recordedStreak} câu đúng liên tiếp!` : "Best Move! Chính xác!"))
+: `Blunder! Chưa chính xác — Đáp án đúng là ${OPTION_LETTERS[q.correctIndex]}.`;
+dom.explanationText.textContent = q.explanation;
+} else {
+dom.explanationBox.classList.add("hidden");
+}
+
+dom.prevBtn.disabled = currentIndex === 0;
+dom.nextBtn.disabled = currentIndex === questions.length - 1;
+const allAnswered = submittedStates.every(Boolean);
+if (allAnswered) {
+dom.actionBtnLabel.textContent = "Xem tổng kết điểm số";
+} else if (currentIndex === questions.length - 1) {
+dom.actionBtnLabel.textContent = "Tới câu chưa làm";
+} else {
+dom.actionBtnLabel.textContent = "Câu tiếp theo";
+}
+}
+
+function handleSelectAndCheck(optIdx) {
+if (submittedStates[currentIndex]) return;
+userSelections[currentIndex] = optIdx;
+submittedStates[currentIndex] = true;
+justAnsweredCurrent = true;
+const q = questions[currentIndex];
+const isCorrect = optIdx === q.correctIndex;
+if (isCorrect) {
+score += 100;
+currentStreak += 1;
+if (currentStreak > maxStreak) maxStreak = currentStreak;
+answerStreaks[currentIndex] = currentStreak;
+} else {
+currentStreak = 0;
+answerStreaks[currentIndex] = 0;
+}
+updateSingleNavPill(currentIndex);
+renderQuestion(false);
+}
+
+/* =========================================================================
+7. SỰ KIỆN NÚT ĐIỀU HƯỚNG, PHÍM TẮT & MÀN HÌNH TỔNG KẾT
+========================================================================= */
+dom.hintBtn.addEventListener("click", () => {
+dom.hintBox.classList.toggle("hidden");
+});
+
+dom.prevBtn.addEventListener("click", () => {
+if (currentIndex > 0) navigateToQuestion(currentIndex - 1);
+});
+
+dom.nextBtn.addEventListener("click", () => {
+if (currentIndex < questions.length - 1) navigateToQuestion(currentIndex + 1);
+});
+
+dom.actionBtn.addEventListener("click", () => {
+const allAnswered = submittedStates.every(Boolean);
+if (allAnswered) {
+showSummary();
+return;
+}
+if (currentIndex < questions.length - 1) {
+navigateToQuestion(currentIndex + 1);
+} else {
+const firstUnanswered = submittedStates.findIndex((s) => !s);
+if (firstUnanswered !== -1) {
+navigateToQuestion(firstUnanswered);
+} else {
+showSummary();
+}
+}
+});
+
+dom.openSummaryBtn.addEventListener("click", showSummary);
+
+function showSummary() {
+dom.quizContainer.classList.add("hidden");
+dom.summaryContainer.classList.remove("hidden");
+let correctCount = 0;
+let ch4Correct = 0, ch4Total = 0;
+
+const frag = document.createDocumentFragment();
+for (let idx = 0; idx < questions.length; idx++) {
+const q = questions[idx];
+const isCorrect = submittedStates[idx] && userSelections[idx] === q.correctIndex;
+if (isCorrect) correctCount++;
+if (q.chapter === 4) {
+ch4Total++;
+if (isCorrect) ch4Correct++;
+}
+
+const userAnsText =
+userSelections[idx] !== null
+? `${OPTION_LETTERS[userSelections[idx]]}. ${q.options[userSelections[idx]]}`
+: "Chưa trả lời";
+const correctAnsText = `${OPTION_LETTERS[q.correctIndex]}. ${q.options[q.correctIndex]}`;
+
+const row = document.createElement("div");
+row.className = `review-item ${isCorrect ? "" : "is-wrong"}`;
+row.dataset.index = String(idx);
+
+const top = document.createElement("div");
+top.className = "review-item-top";
+
+const pQ = document.createElement("p");
+pQ.className = "review-q-text";
+pQ.textContent = `[Ch.${q.chapter}] Câu ${idx + 1}: ${q.question}`;
+
+const badge = document.createElement("span");
+badge.className = `review-status-pill ${isCorrect ? "is-correct" : "is-wrong"}`;
+badge.textContent = isCorrect ? "Đúng" : userSelections[idx] === null ? "Bỏ trống" : "Sai";
+
+top.appendChild(pQ);
+top.appendChild(badge);
+
+const pAns = document.createElement("p");
+pAns.className = "review-ans-text";
+pAns.textContent = isCorrect
+? `Bạn chọn: ${userAnsText}`
+: `Bạn chọn: ${userAnsText} • Đáp án đúng: ${correctAnsText}`;
+
+row.appendChild(top);
+row.appendChild(pAns);
+frag.appendChild(row);
+}
+
+const accuracy = Math.round((correctCount / questions.length) * 100);
+dom.finalCorrect.textContent = `${correctCount}/${questions.length}`;
+dom.finalAccuracy.textContent = `${accuracy}%`;
+dom.finalScore.textContent = String(score);
+dom.finalStreakNum.textContent = String(maxStreak);
+dom.statCh4.textContent = `${ch4Correct}/${ch4Total}`;
+
+if (accuracy === 100) {
+dom.summaryRank.textContent = "Tuyệt đối! Bạn đã làm chủ hoàn toàn 50 câu Chương 4 - Hệ thống nhớ.";
+} else if (accuracy >= 80) {
+dom.summaryRank.textContent = "Rất xuất sắc! Kiến thức Chương 4 về Hệ thống nhớ & Cache rất vững.";
+} else if (accuracy >= 50) {
+dom.summaryRank.textContent = "Khá tốt! Hãy rà soát lại các câu sai bên dưới để đạt điểm tối đa nhé.";
+} else {
+dom.summaryRank.textContent = "Cố gắng lên! Bấm vào từng câu bên dưới để xem giải thích và ôn tập lại nhé.";
+}
+
+dom.reviewList.innerHTML = "";
+dom.reviewList.appendChild(frag);
+}
+
+dom.reviewList.addEventListener("click", (e) => {
+const item = e.target.closest(".review-item");
+if (!item) return;
+const idx = Number(item.dataset.index);
+if (!Number.isNaN(idx)) {
+navigateToQuestion(idx);
+}
+});
+
+dom.reviewBackBtn.addEventListener("click", () => {
+dom.summaryContainer.classList.add("hidden");
+dom.quizContainer.classList.remove("hidden");
+justAnsweredCurrent = false;
+updateActiveNavHighlight();
+renderQuestion(true);
+});
+
+dom.restartBtn.addEventListener("click", () => {
+questions = BASE_QUESTIONS.slice();
+isShuffled = false;
+dom.shuffleBtn.classList.remove("is-active");
+resetQuizState();
+});
+
+// Hỗ trợ phím tắt tốc độ cao (1-4 / A-D chọn đáp án, Mũi tên trái/phải chuyển câu, H bật gợi ý)
+document.addEventListener("keydown", (e) => {
+if (e.ctrlKey || e.metaKey || e.altKey) return;
+if (!dom.summaryContainer.classList.contains("hidden")) return;
+const key = e.key.toLowerCase();
+if (key === "arrowleft") {
+e.preventDefault();
+if (currentIndex > 0) navigateToQuestion(currentIndex - 1);
+} else if (key === "arrowright") {
+e.preventDefault();
+if (currentIndex < questions.length - 1) navigateToQuestion(currentIndex + 1);
+} else if (key === "h") {
+dom.hintBox.classList.toggle("hidden");
+} else if (!submittedStates[currentIndex]) {
+const map = { "1": 0, "a": 0, "2": 1, "b": 1, "3": 2, "c": 2, "4": 3, "d": 3 };
+if (Object.prototype.hasOwnProperty.call(map, key)) {
+handleSelectAndCheck(map[key]);
+}
+}
+});
+
+// Khởi chạy ứng dụng ngay lập tức
+buildNavGridOnce();
+resetQuizState();
+</script>
+</body>
+</html>

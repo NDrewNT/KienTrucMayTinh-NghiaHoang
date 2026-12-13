@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
 <title>Kiến trúc Máy tính - 150 Câu Trắc nghiệm (120Hz Zero-Jank)</title>
 <link rel="icon" type="image/png" href="icon.png">
 <style>
@@ -1249,29 +1250,29 @@ body.animations-paused * {
   }
 }
 </style>
-
-
+</head>
+<body>
 <!-- HÌNH NỀN SVG KIẾN TRÚC GÓC PHỐ THE PALACE (NỘI TUYẾN) -->
 <div id="app-bg-fallback" aria-hidden="true">
   <svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-    <rect width="800" height="1200" fill="#9a9a95"></rect>
-    <polygon points="120,250 360,190 360,720 120,720" fill="#2c4a4c"></polygon>
-    <polygon points="360,240 730,290 730,720 360,720" fill="#3a5d5e"></polygon>
+    <rect width="800" height="1200" fill="#9a9a95" />
+    <polygon points="120,250 360,190 360,720 120,720" fill="#2c4a4c" />
+    <polygon points="360,240 730,290 730,720 360,720" fill="#3a5d5e" />
     <g stroke="#6b9394" stroke-width="1.5" opacity="0.55">
-      <line x1="160" y1="240" x2="160" y2="700"></line>
-      <line x1="210" y1="228" x2="210" y2="700"></line>
-      <line x1="440" y1="490" x2="440" y2="660"></line>
-      <line x1="560" y1="485" x2="560" y2="655"></line>
-      <line x1="680" y1="480" x2="680" y2="650"></line>
+      <line x1="160" y1="240" x2="160" y2="700" />
+      <line x1="210" y1="228" x2="210" y2="700" />
+      <line x1="440" y1="490" x2="440" y2="660" />
+      <line x1="560" y1="485" x2="560" y2="655" />
+      <line x1="680" y1="480" x2="680" y2="650" />
     </g>
     <text x="560" y="552" text-anchor="middle" fill="#a89882" font-size="44" font-weight="800" letter-spacing="4">THE</text>
     <text x="560" y="606" text-anchor="middle" fill="#a89882" font-size="48" font-weight="800" letter-spacing="3">PALACE</text>
-    <polygon points="110,700 570,635 800,665 800,1200 110,1200" fill="#5b4a3c"></polygon>
+    <polygon points="110,700 570,635 800,665 800,1200 110,1200" fill="#5b4a3c" />
   </svg>
 </div>
-<div id="app-bg" class="has-custom-bg" style="background-image: url(&quot;blob:http://10.249.15.247:8080/264f8e66-f672-4988-8816-dc1c7c9f5468&quot;);"></div>
+<div id="app-bg"></div>
 <div id="app-bg-overlay"></div>
-<input type="file" id="bg-file-input" accept="image/*" class="hidden">
+<input type="file" id="bg-file-input" accept="image/*" class="hidden" />
 
 <div class="app-shell">
   <!-- THANH TIÊU ĐỀ TRÊN CÙNG -->
@@ -1280,7 +1281,7 @@ body.animations-paused * {
       <div class="brand-group">
         <div class="brand-logo" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
-            <path d="M9 2h6v2h2v2h3v2h-3v2h3v2h-3v2h3v2h-3v2h-2v2H9v-2H7v-2H4v-2h3v-2H4v-2h3V8H4V6h3V4h2V2zm1 5v10h4V7h-4z"></path>
+            <path d="M9 2h6v2h2v2h3v2h-3v2h3v2h-3v2h3v2h-3v2h-2v2H9v-2H7v-2H4v-2h3v-2H4v-2h3V8H4V6h3V4h2V2zm1 5v10h4V7h-4z"/>
           </svg>
         </div>
         <div class="brand-text">
@@ -1295,19 +1296,19 @@ body.animations-paused * {
       <div class="header-actions">
         <button id="shuffle-btn" type="button" class="hdr-btn" title="Xáo trộn thứ tự câu hỏi">
           <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
           </svg>
           <span class="hide-mobile">Xáo trộn</span>
         </button>
 
         <button id="change-bg-btn" type="button" class="hdr-btn" title="Đổi ảnh nền từ thiết bị">
           <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
           </svg>
           <span class="hide-mobile">Đổi nền</span>
         </button>
 
-        <button id="reset-bg-btn" type="button" class="hdr-btn" title="Khôi phục nền mặc định">
+        <button id="reset-bg-btn" type="button" class="hdr-btn hidden" title="Khôi phục nền mặc định">
           <span>Mặc định</span>
         </button>
 
@@ -1317,14 +1318,14 @@ body.animations-paused * {
 
         <div class="hdr-pill score-pill" title="Điểm tích lũy">
           <svg class="score-star-float" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
           </svg>
           <span id="header-score">0</span>
         </div>
 
         <div class="hdr-pill" title="Chuỗi trả lời đúng liên tiếp">
           <svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M13.5 2.2c.3 2.4-.7 4.4-2.1 5.9-1.2 1.3-2.4 2.5-2.4 4.4 0 1.5 1.1 2.7 2.6 2.7 1.8 0 2.9-1.5 2.7-3.3 2.2 1.2 3.7 3.5 3.7 6.1 0 3.9-3.1 7-7 7s-7-3.1-7-7c0-3.2 2-6 4.5-8.5 1.8-1.8 3.6-3.7 5-7.3z"></path>
+            <path d="M13.5 2.2c.3 2.4-.7 4.4-2.1 5.9-1.2 1.3-2.4 2.5-2.4 4.4 0 1.5 1.1 2.7 2.6 2.7 1.8 0 2.9-1.5 2.7-3.3 2.2 1.2 3.7 3.5 3.7 6.1 0 3.9-3.1 7-7 7s-7-3.1-7-7c0-3.2 2-6 4.5-8.5 1.8-1.8 3.6-3.7 5-7.3z"/>
           </svg>
           <span id="header-streak">0</span>
         </div>
@@ -1348,16 +1349,16 @@ body.animations-paused * {
           <button id="open-summary-btn" type="button" class="open-summary-btn">Xem tổng kết</button>
         </div>
       </div>
-      <div id="question-nav" class="question-nav-grid" role="navigation" aria-label="Chọn nhanh câu hỏi"><button type="button" class="nav-pill is-current" data-index="0" style="animation-delay: 0s;">1</button><button type="button" class="nav-pill" data-index="1" style="animation-delay: 0.14s;">2</button><button type="button" class="nav-pill" data-index="2" style="animation-delay: 0.28s;">3</button><button type="button" class="nav-pill" data-index="3" style="animation-delay: 0.42s;">4</button><button type="button" class="nav-pill" data-index="4" style="animation-delay: 0.56s;">5</button><button type="button" class="nav-pill" data-index="5" style="animation-delay: 0.7s;">6</button><button type="button" class="nav-pill" data-index="6" style="animation-delay: 0.84s;">7</button><button type="button" class="nav-pill" data-index="7" style="animation-delay: 0.98s;">8</button><button type="button" class="nav-pill" data-index="8" style="animation-delay: 1.12s;">9</button><button type="button" class="nav-pill" data-index="9" style="animation-delay: 1.26s;">10</button><button type="button" class="nav-pill" data-index="10" style="animation-delay: 0s;">11</button><button type="button" class="nav-pill" data-index="11" style="animation-delay: 0.14s;">12</button><button type="button" class="nav-pill" data-index="12" style="animation-delay: 0.28s;">13</button><button type="button" class="nav-pill" data-index="13" style="animation-delay: 0.42s;">14</button><button type="button" class="nav-pill" data-index="14" style="animation-delay: 0.56s;">15</button><button type="button" class="nav-pill" data-index="15" style="animation-delay: 0.7s;">16</button><button type="button" class="nav-pill" data-index="16" style="animation-delay: 0.84s;">17</button><button type="button" class="nav-pill" data-index="17" style="animation-delay: 0.98s;">18</button><button type="button" class="nav-pill" data-index="18" style="animation-delay: 1.12s;">19</button><button type="button" class="nav-pill" data-index="19" style="animation-delay: 1.26s;">20</button><button type="button" class="nav-pill" data-index="20" style="animation-delay: 0s;">21</button><button type="button" class="nav-pill" data-index="21" style="animation-delay: 0.14s;">22</button><button type="button" class="nav-pill" data-index="22" style="animation-delay: 0.28s;">23</button><button type="button" class="nav-pill" data-index="23" style="animation-delay: 0.42s;">24</button><button type="button" class="nav-pill" data-index="24" style="animation-delay: 0.56s;">25</button><button type="button" class="nav-pill" data-index="25" style="animation-delay: 0.7s;">26</button><button type="button" class="nav-pill" data-index="26" style="animation-delay: 0.84s;">27</button><button type="button" class="nav-pill" data-index="27" style="animation-delay: 0.98s;">28</button><button type="button" class="nav-pill" data-index="28" style="animation-delay: 1.12s;">29</button><button type="button" class="nav-pill" data-index="29" style="animation-delay: 1.26s;">30</button><button type="button" class="nav-pill" data-index="30" style="animation-delay: 0s;">31</button><button type="button" class="nav-pill" data-index="31" style="animation-delay: 0.14s;">32</button><button type="button" class="nav-pill" data-index="32" style="animation-delay: 0.28s;">33</button><button type="button" class="nav-pill" data-index="33" style="animation-delay: 0.42s;">34</button><button type="button" class="nav-pill" data-index="34" style="animation-delay: 0.56s;">35</button><button type="button" class="nav-pill" data-index="35" style="animation-delay: 0.7s;">36</button><button type="button" class="nav-pill" data-index="36" style="animation-delay: 0.84s;">37</button><button type="button" class="nav-pill" data-index="37" style="animation-delay: 0.98s;">38</button><button type="button" class="nav-pill" data-index="38" style="animation-delay: 1.12s;">39</button><button type="button" class="nav-pill" data-index="39" style="animation-delay: 1.26s;">40</button><button type="button" class="nav-pill" data-index="40" style="animation-delay: 0s;">41</button><button type="button" class="nav-pill" data-index="41" style="animation-delay: 0.14s;">42</button><button type="button" class="nav-pill" data-index="42" style="animation-delay: 0.28s;">43</button><button type="button" class="nav-pill" data-index="43" style="animation-delay: 0.42s;">44</button><button type="button" class="nav-pill" data-index="44" style="animation-delay: 0.56s;">45</button><button type="button" class="nav-pill" data-index="45" style="animation-delay: 0.7s;">46</button><button type="button" class="nav-pill" data-index="46" style="animation-delay: 0.84s;">47</button><button type="button" class="nav-pill" data-index="47" style="animation-delay: 0.98s;">48</button><button type="button" class="nav-pill" data-index="48" style="animation-delay: 1.12s;">49</button><button type="button" class="nav-pill" data-index="49" style="animation-delay: 1.26s;">50</button><button type="button" class="nav-pill" data-index="50" style="animation-delay: 0s;">51</button><button type="button" class="nav-pill" data-index="51" style="animation-delay: 0.14s;">52</button><button type="button" class="nav-pill" data-index="52" style="animation-delay: 0.28s;">53</button><button type="button" class="nav-pill" data-index="53" style="animation-delay: 0.42s;">54</button><button type="button" class="nav-pill" data-index="54" style="animation-delay: 0.56s;">55</button><button type="button" class="nav-pill" data-index="55" style="animation-delay: 0.7s;">56</button><button type="button" class="nav-pill" data-index="56" style="animation-delay: 0.84s;">57</button><button type="button" class="nav-pill" data-index="57" style="animation-delay: 0.98s;">58</button><button type="button" class="nav-pill" data-index="58" style="animation-delay: 1.12s;">59</button><button type="button" class="nav-pill" data-index="59" style="animation-delay: 1.26s;">60</button><button type="button" class="nav-pill" data-index="60" style="animation-delay: 0s;">61</button><button type="button" class="nav-pill" data-index="61" style="animation-delay: 0.14s;">62</button><button type="button" class="nav-pill" data-index="62" style="animation-delay: 0.28s;">63</button><button type="button" class="nav-pill" data-index="63" style="animation-delay: 0.42s;">64</button><button type="button" class="nav-pill" data-index="64" style="animation-delay: 0.56s;">65</button><button type="button" class="nav-pill" data-index="65" style="animation-delay: 0.7s;">66</button><button type="button" class="nav-pill" data-index="66" style="animation-delay: 0.84s;">67</button><button type="button" class="nav-pill" data-index="67" style="animation-delay: 0.98s;">68</button><button type="button" class="nav-pill" data-index="68" style="animation-delay: 1.12s;">69</button><button type="button" class="nav-pill" data-index="69" style="animation-delay: 1.26s;">70</button><button type="button" class="nav-pill" data-index="70" style="animation-delay: 0s;">71</button><button type="button" class="nav-pill" data-index="71" style="animation-delay: 0.14s;">72</button><button type="button" class="nav-pill" data-index="72" style="animation-delay: 0.28s;">73</button><button type="button" class="nav-pill" data-index="73" style="animation-delay: 0.42s;">74</button><button type="button" class="nav-pill" data-index="74" style="animation-delay: 0.56s;">75</button><button type="button" class="nav-pill" data-index="75" style="animation-delay: 0.7s;">76</button><button type="button" class="nav-pill" data-index="76" style="animation-delay: 0.84s;">77</button><button type="button" class="nav-pill" data-index="77" style="animation-delay: 0.98s;">78</button><button type="button" class="nav-pill" data-index="78" style="animation-delay: 1.12s;">79</button><button type="button" class="nav-pill" data-index="79" style="animation-delay: 1.26s;">80</button><button type="button" class="nav-pill" data-index="80" style="animation-delay: 0s;">81</button><button type="button" class="nav-pill" data-index="81" style="animation-delay: 0.14s;">82</button><button type="button" class="nav-pill" data-index="82" style="animation-delay: 0.28s;">83</button><button type="button" class="nav-pill" data-index="83" style="animation-delay: 0.42s;">84</button><button type="button" class="nav-pill" data-index="84" style="animation-delay: 0.56s;">85</button><button type="button" class="nav-pill" data-index="85" style="animation-delay: 0.7s;">86</button><button type="button" class="nav-pill" data-index="86" style="animation-delay: 0.84s;">87</button><button type="button" class="nav-pill" data-index="87" style="animation-delay: 0.98s;">88</button><button type="button" class="nav-pill" data-index="88" style="animation-delay: 1.12s;">89</button><button type="button" class="nav-pill" data-index="89" style="animation-delay: 1.26s;">90</button><button type="button" class="nav-pill" data-index="90" style="animation-delay: 0s;">91</button><button type="button" class="nav-pill" data-index="91" style="animation-delay: 0.14s;">92</button><button type="button" class="nav-pill" data-index="92" style="animation-delay: 0.28s;">93</button><button type="button" class="nav-pill" data-index="93" style="animation-delay: 0.42s;">94</button><button type="button" class="nav-pill" data-index="94" style="animation-delay: 0.56s;">95</button><button type="button" class="nav-pill" data-index="95" style="animation-delay: 0.7s;">96</button><button type="button" class="nav-pill" data-index="96" style="animation-delay: 0.84s;">97</button><button type="button" class="nav-pill" data-index="97" style="animation-delay: 0.98s;">98</button><button type="button" class="nav-pill" data-index="98" style="animation-delay: 1.12s;">99</button><button type="button" class="nav-pill" data-index="99" style="animation-delay: 1.26s;">100</button><button type="button" class="nav-pill" data-index="100" style="animation-delay: 0s;">101</button><button type="button" class="nav-pill" data-index="101" style="animation-delay: 0.14s;">102</button><button type="button" class="nav-pill" data-index="102" style="animation-delay: 0.28s;">103</button><button type="button" class="nav-pill" data-index="103" style="animation-delay: 0.42s;">104</button><button type="button" class="nav-pill" data-index="104" style="animation-delay: 0.56s;">105</button><button type="button" class="nav-pill" data-index="105" style="animation-delay: 0.7s;">106</button><button type="button" class="nav-pill" data-index="106" style="animation-delay: 0.84s;">107</button><button type="button" class="nav-pill" data-index="107" style="animation-delay: 0.98s;">108</button><button type="button" class="nav-pill" data-index="108" style="animation-delay: 1.12s;">109</button><button type="button" class="nav-pill" data-index="109" style="animation-delay: 1.26s;">110</button><button type="button" class="nav-pill" data-index="110" style="animation-delay: 0s;">111</button><button type="button" class="nav-pill" data-index="111" style="animation-delay: 0.14s;">112</button><button type="button" class="nav-pill" data-index="112" style="animation-delay: 0.28s;">113</button><button type="button" class="nav-pill" data-index="113" style="animation-delay: 0.42s;">114</button><button type="button" class="nav-pill" data-index="114" style="animation-delay: 0.56s;">115</button><button type="button" class="nav-pill" data-index="115" style="animation-delay: 0.7s;">116</button><button type="button" class="nav-pill" data-index="116" style="animation-delay: 0.84s;">117</button><button type="button" class="nav-pill" data-index="117" style="animation-delay: 0.98s;">118</button><button type="button" class="nav-pill" data-index="118" style="animation-delay: 1.12s;">119</button><button type="button" class="nav-pill" data-index="119" style="animation-delay: 1.26s;">120</button><button type="button" class="nav-pill" data-index="120" style="animation-delay: 0s;">121</button><button type="button" class="nav-pill" data-index="121" style="animation-delay: 0.14s;">122</button><button type="button" class="nav-pill" data-index="122" style="animation-delay: 0.28s;">123</button><button type="button" class="nav-pill" data-index="123" style="animation-delay: 0.42s;">124</button><button type="button" class="nav-pill" data-index="124" style="animation-delay: 0.56s;">125</button><button type="button" class="nav-pill" data-index="125" style="animation-delay: 0.7s;">126</button><button type="button" class="nav-pill" data-index="126" style="animation-delay: 0.84s;">127</button><button type="button" class="nav-pill" data-index="127" style="animation-delay: 0.98s;">128</button><button type="button" class="nav-pill" data-index="128" style="animation-delay: 1.12s;">129</button><button type="button" class="nav-pill" data-index="129" style="animation-delay: 1.26s;">130</button><button type="button" class="nav-pill" data-index="130" style="animation-delay: 0s;">131</button><button type="button" class="nav-pill" data-index="131" style="animation-delay: 0.14s;">132</button><button type="button" class="nav-pill" data-index="132" style="animation-delay: 0.28s;">133</button><button type="button" class="nav-pill" data-index="133" style="animation-delay: 0.42s;">134</button><button type="button" class="nav-pill" data-index="134" style="animation-delay: 0.56s;">135</button><button type="button" class="nav-pill" data-index="135" style="animation-delay: 0.7s;">136</button><button type="button" class="nav-pill" data-index="136" style="animation-delay: 0.84s;">137</button><button type="button" class="nav-pill" data-index="137" style="animation-delay: 0.98s;">138</button><button type="button" class="nav-pill" data-index="138" style="animation-delay: 1.12s;">139</button><button type="button" class="nav-pill" data-index="139" style="animation-delay: 1.26s;">140</button><button type="button" class="nav-pill" data-index="140" style="animation-delay: 0s;">141</button><button type="button" class="nav-pill" data-index="141" style="animation-delay: 0.14s;">142</button><button type="button" class="nav-pill" data-index="142" style="animation-delay: 0.28s;">143</button><button type="button" class="nav-pill" data-index="143" style="animation-delay: 0.42s;">144</button><button type="button" class="nav-pill" data-index="144" style="animation-delay: 0.56s;">145</button><button type="button" class="nav-pill" data-index="145" style="animation-delay: 0.7s;">146</button><button type="button" class="nav-pill" data-index="146" style="animation-delay: 0.84s;">147</button><button type="button" class="nav-pill" data-index="147" style="animation-delay: 0.98s;">148</button><button type="button" class="nav-pill" data-index="148" style="animation-delay: 1.12s;">149</button><button type="button" class="nav-pill" data-index="149" style="animation-delay: 1.26s;">150</button></div>
+      <div id="question-nav" class="question-nav-grid" role="navigation" aria-label="Chọn nhanh câu hỏi"></div>
     </div>
 
     <!-- KHU VỰC CÂU HỎI ĐANG LÀM -->
     <section id="quiz-container" class="quiz-section">
       <!-- THANH ĐIỀU HƯỚNG NẰM NGAY PHÍA TRÊN THẺ CÂU HỎI -->
       <div class="chess-glass top-nav-bar">
-        <button id="prev-btn" type="button" class="chess-btn-secondary" disabled="">
+        <button id="prev-btn" type="button" class="chess-btn-secondary">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
           </svg>
           <span>Câu trước</span>
         </button>
@@ -1365,14 +1366,14 @@ body.animations-paused * {
         <button id="action-btn" type="button" class="chess-btn-primary">
           <span id="action-btn-label">Câu tiếp theo</span>
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
           </svg>
         </button>
 
         <button id="next-btn" type="button" class="chess-btn-secondary">
           <span>Sau</span>
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
           </svg>
         </button>
       </div>
@@ -1386,29 +1387,29 @@ body.animations-paused * {
           </div>
           <button id="hint-btn" type="button" class="chess-btn-secondary hint-toggle-btn" title="Phím tắt: H">
             <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z"></path>
+              <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z"/>
             </svg>
             <span>Gợi ý</span>
           </button>
         </div>
 
-        <h2 id="question-text" class="question-title">Máy tính điện tử là gì?</h2>
+        <h2 id="question-text" class="question-title"></h2>
 
         <div id="hint-box" class="hint-box hidden">
           <span>💡</span>
-          <span id="hint-text">Hai chức năng cốt lõi nhất của máy tính là ghi nhớ dữ liệu và thực hiện các phép toán/logic trên dữ liệu đó.</span>
+          <span id="hint-text"></span>
         </div>
       </div>
 
       <!-- DANH SÁCH 4 PHƯƠNG ÁN TRẢ LỜI A, B, C, D (FLOAT 120HZ) -->
-      <div id="options-list" class="options-list"><button type="button" class="chess-option option-enter" style="animation-delay: 0.04s, 0s;"><span class="option-badge" style="animation-delay: 0s;">A</span><span class="option-label">Thiết bị lưu trữ thông tin</span></button><button type="button" class="chess-option option-enter" style="animation-delay: 0.08s, 0.26s;"><span class="option-badge" style="animation-delay: 0.2s;">B</span><span class="option-label">Thiết bị số hóa và biến đổi thông tin</span></button><button type="button" class="chess-option option-enter" style="animation-delay: 0.12s, 0.52s;"><span class="option-badge" style="animation-delay: 0.4s;">C</span><span class="option-label">Thiết bị lưu trữ và xử lý thông tin</span></button><button type="button" class="chess-option option-enter" style="animation-delay: 0.16s, 0.78s;"><span class="option-badge" style="animation-delay: 0.6s;">D</span><span class="option-label">Thiết bị tạo và biến đổi thông tin</span></button></div>
+      <div id="options-list" class="options-list"></div>
 
       <!-- HỘP GIẢI THÍCH CHI TIẾT -->
-      <div id="explanation-box" class="chess-glass explanation-box anim-explanation-in is-brilliant-move hidden">
-        <div id="explanation-icon" class="exp-icon is-brilliant-move">!!</div>
+      <div id="explanation-box" class="chess-glass explanation-box hidden">
+        <div id="explanation-icon" class="exp-icon">✓</div>
         <div style="flex:1;min-width:0;">
-          <h3 id="explanation-title" class="exp-title is-brilliant-move">Brilliant Move!! Chuỗi 10 câu đúng liên tiếp!</h3>
-          <p id="explanation-text" class="exp-text">Khối điều khiển (CU) là thành phần lõi bên trong CPU, không thuộc hệ thống hỗ trợ nối ghép vào ra.</p>
+          <h3 id="explanation-title" class="exp-title">Chính xác!</h3>
+          <p id="explanation-text" class="exp-text"></p>
         </div>
       </div>
     </section>
@@ -1417,7 +1418,7 @@ body.animations-paused * {
     <section id="summary-container" class="chess-glass summary-section hidden">
       <div class="trophy-box">
         <svg width="42" height="42" viewBox="0 0 24 24" fill="#95c85f">
-          <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"></path>
+          <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
         </svg>
       </div>
 
@@ -2390,6 +2391,5 @@ document.addEventListener("keydown", (e) => {
 buildNavGridOnce();
 resetQuizState();
 </script>
-
-
-```</body></html>
+</body>
+</html>
